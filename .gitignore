@@ -1,0 +1,21 @@
+# 编译产物
+out/
+tools/out/
+*.class
+
+# 运行时依赖：run.sh 首次运行会自动下载并校验，不入库
+lib/
+
+# 运行时状态与日志
+.highscore
+.settings
+*.log
+
+# 补丁脚本的中间备份（一次性的改写过程产物）
+.rewrite-backup/
+
+# 系统与编辑器
+.DS_Store
+.idea/
+*.iml
+.vscode/

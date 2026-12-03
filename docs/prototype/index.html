@@ -1,0 +1,895 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<title>俄罗斯方块 · 交互原型（设计验证用，非交付物）</title>
+<style>
+  :root {
+    --bg: #12141a;
+    --panel: #1b1e26;
+    --panel-border: #2a2f3a;
+    --text: #e8eaf0;
+    --dim: #8b93a7;
+    --accent: #4a9eff;
+    --grid: #232833;
+    --ghost: rgba(232,234,240,0.18);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    height: 100%;
+    background: var(--bg);
+    color: var(--text);
+    font-family: -apple-system, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+    overflow: hidden;
+    user-select: none;
+  }
+  #app {
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+  }
+
+  /* 顶部工具条 */
+  #topbar {
+    height: 48px;
+    flex: 0 0 48px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 0 14px;
+    background: var(--panel);
+    border-bottom: 1px solid var(--panel-border);
+  }
+  .btn {
+    background: #262b36;
+    color: var(--text);
+    border: 1px solid var(--panel-border);
+    border-radius: 6px;
+    padding: 6px 14px;
+    font-size: 13px;
+    cursor: pointer;
+  }
+  .btn:hover { background: #313744; }
+  .btn:active { transform: translateY(1px); }
+  #scoreBox {
+    margin-left: auto;
+    font-variant-numeric: tabular-nums;
+    font-size: 15px;
+    letter-spacing: 0.3px;
+  }
+  #scoreBox .label { color: var(--dim); font-size: 12px; margin-right: 6px; }
+
+  /* 主区域三栏 */
+  #main {
+    flex: 1;
+    display: flex;
+    min-height: 0;
+    padding: 12px;
+    gap: 12px;
+    justify-content: center;
+  }
+  .side {
+    flex: 0 0 140px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+  .card {
+    background: var(--panel);
+    border: 1px solid var(--panel-border);
+    border-radius: 8px;
+    padding: 10px;
+  }
+  .card h3 {
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: 1.5px;
+    color: var(--dim);
+    margin-bottom: 8px;
+    text-transform: uppercase;
+  }
+  .card .value {
+    font-size: 26px;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+  }
+  .card .value.small { font-size: 18px; }
+  #boardWrap {
+    flex: 0 0 auto;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  #board {
+    display: block;
+    border-radius: 6px;
+    box-shadow: 0 0 0 1px var(--panel-border), 0 12px 40px rgba(0,0,0,0.5);
+    background: #0d0f14;
+  }
+
+  /* 底部提示 */
+  #hint {
+    height: 32px;
+    flex: 0 0 32px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 18px;
+    font-size: 12px;
+    color: var(--dim);
+    background: var(--panel);
+    border-top: 1px solid var(--panel-border);
+  }
+  #hint b { color: #b9c2d6; font-weight: 600; }
+
+  /* 遮罩 */
+  .overlay {
+    position: fixed;
+    inset: 0;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    background: rgba(8,10,14,0.72);
+    backdrop-filter: blur(2px);
+    z-index: 10;
+  }
+  .overlay.show { display: flex; }
+  .dialog {
+    background: var(--panel);
+    border: 1px solid var(--panel-border);
+    border-radius: 12px;
+    padding: 28px 36px;
+    min-width: 300px;
+    text-align: center;
+  }
+  .dialog h2 { font-size: 22px; margin-bottom: 6px; }
+  .dialog .sub { color: var(--dim); font-size: 12px; margin-bottom: 20px; }
+  .dialog .row {
+    display: flex;
+    justify-content: space-between;
+    padding: 7px 0;
+    font-size: 14px;
+    border-bottom: 1px solid #232833;
+  }
+  .dialog .row span:last-child { font-variant-numeric: tabular-nums; }
+  .dialog .actions { margin-top: 22px; display: flex; gap: 10px; justify-content: center; }
+  .newrecord { color: #ffd166; font-weight: 700; margin-top: 14px; font-size: 14px; }
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="topbar">
+    <button class="btn" id="btnPause">暂停</button>
+    <button class="btn" id="btnRestart">重开</button>
+    <button class="btn" id="btnSettings">设置</button>
+    <div id="scoreBox"><span class="label">分数</span><span id="score">0</span></div>
+  </div>
+
+  <div id="main">
+    <!-- 左栏：HOLD + 统计 -->
+    <div class="side">
+      <div class="card">
+        <h3>Hold</h3>
+        <canvas id="hold" width="120" height="80"></canvas>
+      </div>
+      <div class="card">
+        <h3>等级</h3>
+        <div class="value" id="level">1</div>
+      </div>
+      <div class="card">
+        <h3>消行</h3>
+        <div class="value small" id="lines">0</div>
+      </div>
+      <div class="card">
+        <h3>连击</h3>
+        <div class="value small" id="combo">0</div>
+      </div>
+    </div>
+
+    <div id="boardWrap">
+      <canvas id="board" width="300" height="600"></canvas>
+    </div>
+
+    <!-- 右栏：NEXT + 状态 -->
+    <div class="side">
+      <div class="card">
+        <h3>Next</h3>
+        <canvas id="next" width="120" height="260"></canvas>
+      </div>
+      <div class="card">
+        <h3>状态</h3>
+        <div class="value small" id="stateLabel">就绪</div>
+      </div>
+    </div>
+  </div>
+
+  <div id="hint">
+    <span><b>← →</b> 移动</span>
+    <span><b>↓</b> 软降</span>
+    <span><b>空格</b> 硬降</span>
+    <span><b>↑ / X</b> 顺时针</span>
+    <span><b>Z</b> 逆时针</span>
+    <span><b>C</b> 暂存</span>
+    <span><b>Esc</b> 暂停</span>
+    <span><b>Enter</b> 重开</span>
+  </div>
+</div>
+
+<!-- 开始 / 结束 / 暂停 遮罩 -->
+<div class="overlay" id="overlay">
+  <div class="dialog" id="dialog"></div>
+</div>
+
+<script>
+/* ============================================================
+   俄罗斯方块交互原型
+   目的：验证三栏布局、键位手感、DAS/ARR、锁定延迟、消行动画。
+   明确不含：SRS 踢墙、T-Spin、B2B、Combo 完整计分、音效。
+   这些是 Java 实现阶段的事，原型不承担。
+   ============================================================ */
+
+const COLS = 10, ROWS = 20;
+const COLORS = {
+  I: '#4ecdc4', O: '#ffd93d', T: '#b388ff',
+  S: '#5ddc7a', Z: '#ff6b6b', J: '#4a9eff', L: '#ffa94d'
+};
+// 色盲区分标记点数（见 03-interaction-prototype.md §4.3）
+const PIPS = { I: 0, O: 1, T: 2, S: 3, Z: 3, J: 2, L: 2 };
+
+// 7 种形状的 4 个朝向（原型用简化坐标，不做 SRS 踢墙）
+// 以 3x3 或 4x4 网格的相对坐标描述
+const SHAPES = {
+  I: {
+    cells: [
+      [[0,1],[1,1],[2,1],[3,1]],
+      [[2,0],[2,1],[2,2],[2,3]],
+      [[0,2],[1,2],[2,2],[3,2]],
+      [[1,0],[1,1],[1,2],[1,3]]
+    ], size: 4
+  },
+  O: {
+    cells: [
+      [[1,0],[2,0],[1,1],[2,1]],
+      [[1,0],[2,0],[1,1],[2,1]],
+      [[1,0],[2,0],[1,1],[2,1]],
+      [[1,0],[2,0],[1,1],[2,1]]
+    ], size: 4
+  },
+  T: {
+    cells: [
+      [[0,1],[1,1],[2,1],[1,0]],
+      [[1,0],[1,1],[1,2],[2,1]],
+      [[0,1],[1,1],[2,1],[1,2]],
+      [[1,0],[1,1],[1,2],[0,1]]
+    ], size: 3
+  },
+  S: {
+    cells: [
+      [[1,0],[2,0],[0,1],[1,1]],
+      [[1,0],[1,1],[2,1],[2,2]],
+      [[1,1],[2,1],[0,2],[1,2]],
+      [[0,0],[0,1],[1,1],[1,2]]
+    ], size: 3
+  },
+  Z: {
+    cells: [
+      [[0,0],[1,0],[1,1],[2,1]],
+      [[2,0],[1,1],[2,1],[1,2]],
+      [[0,1],[1,1],[1,2],[2,2]],
+      [[1,0],[0,1],[1,1],[0,2]]
+    ], size: 3
+  },
+  J: {
+    cells: [
+      [[0,0],[0,1],[1,1],[2,1]],
+      [[1,0],[2,0],[1,1],[1,2]],
+      [[0,1],[1,1],[2,1],[2,2]],
+      [[1,0],[1,1],[0,2],[1,2]]
+    ], size: 3
+  },
+  L: {
+    cells: [
+      [[2,0],[0,1],[1,1],[2,1]],
+      [[1,0],[1,1],[1,2],[2,2]],
+      [[0,1],[1,1],[2,1],[0,2]],
+      [[0,0],[1,0],[1,1],[1,2]]
+    ], size: 3
+  }
+};
+const TYPES = ['I','O','T','S','Z','J','L'];
+
+// ---------------- 游戏状态 ----------------
+const G = {
+  board: [],          // ROWS × COLS，null 或类型字符
+  piece: null,        // {type, rot, x, y}
+  queue: [],          // 未来方块类型
+  bag: [],
+  hold: null,
+  holdUsed: false,
+  score: 0,
+  lines: 0,
+  level: 1,
+  combo: 0,
+  state: 'READY',     // READY | RUNNING | PAUSED | OVER
+  gravityAccum: 0,
+  lockTimer: 0,
+  lockResets: 0,
+  lastMs: 0,
+  // 输入
+  leftDown: false, rightDown: false, downDown: false,
+  dasTimer: 0, arrTimer: 0, lastDir: 0,
+  // 动画
+  clearAnim: null,    // {rows:[], t:0}
+};
+
+// DAS/ARR 参数（与文档一致）
+const DAS_MS = 167;
+const ARR_MS = 33;
+const LOCK_MS = 500;
+const LOCK_RESET_MAX = 15;
+const SOFT_DROP_INTERVAL = 25;  // 软降每格 25ms
+
+// ---------------- 7-bag ----------------
+function refillBag() {
+  G.bag = TYPES.slice();
+  for (let i = G.bag.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [G.bag[i], G.bag[j]] = [G.bag[j], G.bag[i]];
+  }
+}
+function nextType() {
+  if (G.bag.length === 0) refillBag();
+  return G.bag.pop();
+}
+function ensureQueue() {
+  while (G.queue.length < 5) G.queue.push(nextType());
+}
+
+// ---------------- 棋子操作 ----------------
+function makePiece(type) {
+  return { type, rot: 0, x: type === 'I' || type === 'O' ? 3 : 3, y: 0 };
+}
+function cellsOf(piece) {
+  const def = SHAPES[piece.type];
+  return def.cells[piece.rot].map(([dx, dy]) => [piece.x + dx, piece.y + dy]);
+}
+function fits(piece) {
+  for (const [x, y] of cellsOf(piece)) {
+    if (x < 0 || x >= COLS || y >= ROWS) return false;
+    if (y >= 0 && G.board[y][x]) return false;
+  }
+  return true;
+}
+function spawn(type) {
+  const p = makePiece(type);
+  if (type === 'O') { p.x = 3; p.y = 0; }
+  if (!fits(p)) { gameOver(); return; }
+  G.piece = p;
+  G.lockTimer = 0;
+  G.lockResets = 0;
+  G.gravityAccum = 0;
+  G.holdUsed = false;
+}
+
+function tryMove(dx, dy) {
+  if (!G.piece) return false;
+  const test = { ...G.piece, x: G.piece.x + dx, y: G.piece.y + dy };
+  if (fits(test)) {
+    G.piece = test;
+    if (dx !== 0 || dy !== 0) resetLock();
+    return true;
+  }
+  return false;
+}
+function resetLock() {
+  // 只有"成功移动且当前已触底"才重置，且受上限约束
+  if (isGrounded() && G.lockResets < LOCK_RESET_MAX) {
+    G.lockTimer = 0;
+    G.lockResets++;
+  }
+}
+function tryRotate(dir) {
+  if (!G.piece) return false;
+  const p = G.piece;
+  if (p.type === 'O') return true;
+  const newRot = (p.rot + (dir > 0 ? 1 : 3)) % 4;
+  const test = { ...p, rot: newRot };
+  if (fits(test)) {
+    G.piece = test;
+    resetLock();
+    return true;
+  }
+  return false;  // 原型不做踢墙
+}
+function isGrounded() {
+  if (!G.piece) return false;
+  const test = { ...G.piece, y: G.piece.y + 1 };
+  return !fits(test);
+}
+
+// ---------------- 锁定与消行 ----------------
+function lockPiece() {
+  if (!G.piece) return;
+  for (const [x, y] of cellsOf(G.piece)) {
+    if (y >= 0) G.board[y][x] = G.piece.type;
+  }
+  const rows = [];
+  for (let y = 0; y < ROWS; y++) {
+    if (G.board[y].every(c => c)) rows.push(y);
+  }
+  G.piece = null;
+  if (rows.length > 0) {
+    G.combo++;
+    const base = [0, 100, 300, 500, 800][rows.length] * G.level;
+    const comboBonus = G.combo > 1 ? 50 * (G.combo - 1) * G.level : 0;
+    G.score += base + comboBonus;
+    G.lines += rows.length;
+    G.level = Math.min(20, 1 + Math.floor(G.lines / 10));
+    // 先做视觉动画，逻辑上立即移除
+    G.clearAnim = { rows, t: 0 };
+    removeRows(rows);
+  } else {
+    G.combo = 0;
+    spawnNext();
+  }
+  updateHud();
+}
+function removeRows(rows) {
+  const set = new Set(rows);
+  const kept = G.board.filter((_, y) => !set.has(y));
+  while (kept.length < ROWS) kept.unshift(new Array(COLS).fill(null));
+  G.board = kept;
+}
+function spawnNext() {
+  ensureQueue();
+  const type = G.queue.shift();
+  ensureQueue();
+  spawn(type);
+}
+function holdPiece() {
+  if (!G.piece || G.holdUsed) return;
+  const cur = G.piece.type;
+  if (G.hold === null) {
+    G.hold = cur;
+    spawnNext();
+  } else {
+    const h = G.hold;
+    G.hold = cur;
+    spawn(h);
+  }
+  G.holdUsed = true;
+  updateHud();
+}
+
+// ---------------- 主循环 ----------------
+function tick(now) {
+  if (G.state !== 'RUNNING') { G.lastMs = now; requestAnimationFrame(tick); return; }
+  let dt = now - G.lastMs;
+  G.lastMs = now;
+  if (dt > 100) dt = 100;  // 钳制，防休眠后爆炸
+
+  // 消行动画
+  if (G.clearAnim) {
+    G.clearAnim.t += dt;
+    if (G.clearAnim.t >= 120) {
+      G.clearAnim = null;
+      spawnNext();
+    }
+    draw();
+    requestAnimationFrame(tick);
+    return;
+  }
+
+  pollInput(dt);
+  if (!G.piece) { draw(); requestAnimationFrame(tick); return; }
+
+  // 软降优先
+  if (G.downDown) {
+    G.gravityAccum += dt;
+    while (G.gravityAccum >= SOFT_DROP_INTERVAL) {
+      G.gravityAccum -= SOFT_DROP_INTERVAL;
+      if (tryMove(0, 1)) { G.score += 1; updateHud(); }
+      else break;
+    }
+  } else {
+    const interval = gravityInterval();
+    G.gravityAccum += dt;
+    while (G.gravityAccum >= interval) {
+      G.gravityAccum -= interval;
+      if (!tryMove(0, 1)) break;
+    }
+  }
+
+  // 锁定延迟
+  if (isGrounded()) {
+    G.lockTimer += dt;
+    if (G.lockTimer >= LOCK_MS) lockPiece();
+  } else {
+    G.lockTimer = 0;
+  }
+
+  draw();
+  requestAnimationFrame(tick);
+}
+function gravityInterval() {
+  const lv = Math.min(G.level, 20);
+  if (lv >= 20) return 16;
+  return Math.max(16, Math.pow(0.8 - (lv - 1) * 0.007, lv - 1) * 1000);
+}
+
+// ---------------- 输入（DAS/ARR） ----------------
+function pollInput(dt) {
+  const dir = G.leftDown && G.rightDown ? G.lastDir
+            : G.leftDown ? -1 : G.rightDown ? 1 : 0;
+  if (dir === 0) { G.dasTimer = 0; return; }
+  G.dasTimer += dt;
+  if (G.dasTimer < DAS_MS) return;
+  const over = G.dasTimer - DAS_MS;
+  G.arrTimer += over;
+  G.dasTimer = DAS_MS;
+  if (G.arrTimer >= ARR_MS) {
+    // ARR=0 时也限制单帧最多 10 格，防死循环
+    let n = 0;
+    do {
+      if (!tryMove(dir, 0)) break;
+      G.arrTimer -= ARR_MS;
+      n++;
+    } while (G.arrTimer >= ARR_MS && n < 10);
+  }
+}
+
+// ---------------- 绘制 ----------------
+const boardCanvas = document.getElementById('board');
+const bctx = boardCanvas.getContext('2d');
+const holdCanvas = document.getElementById('hold');
+const hctx = holdCanvas.getContext('2d');
+const nextCanvas = document.getElementById('next');
+const nctx = nextCanvas.getContext('2d');
+
+let CELL = 30;
+function resize() {
+  // 等比：格子正方形，取可用空间的 min
+  const main = document.getElementById('main');
+  const availH = main.clientHeight - 24;
+  const availW = window.innerWidth - 140 * 2 - 12 * 4 - 40;
+  CELL = Math.max(12, Math.floor(Math.min(availW / COLS, availH / ROWS)));
+  boardCanvas.width = COLS * CELL;
+  boardCanvas.height = ROWS * CELL;
+  draw();
+}
+
+function drawCell(ctx, x, y, size, type, opts = {}) {
+  const color = COLORS[type];
+  ctx.fillStyle = opts.color || color;
+  ctx.globalAlpha = opts.alpha != null ? opts.alpha : 1;
+  const r = Math.max(2, size * 0.12);
+  roundRect(ctx, x + 1, y + 1, size - 2, size - 2, r);
+  ctx.fill();
+  if (opts.ghost) {
+    ctx.globalAlpha = 1;
+    ctx.strokeStyle = color;
+    ctx.lineWidth = 2;
+    ctx.stroke();
+    return;
+  }
+  // 顶部高光 + 底部暗边
+  ctx.globalAlpha = 0.35;
+  ctx.fillStyle = '#fff';
+  roundRect(ctx, x + 2, y + 2, size - 4, Math.max(2, size * 0.16), r);
+  ctx.fill();
+  ctx.globalAlpha = 0.25;
+  ctx.fillStyle = '#000';
+  roundRect(ctx, x + 2, y + size - Math.max(2, size * 0.16) - 2,
+            size - 4, Math.max(2, size * 0.16), r);
+  ctx.fill();
+  ctx.globalAlpha = 1;
+  // 色盲标记点
+  const pips = PIPS[type] || 0;
+  if (pips > 0) {
+    ctx.fillStyle = 'rgba(0,0,0,0.45)';
+    const cx = x + size / 2, cy = y + size / 2;
+    const pr = Math.max(1, size * 0.06);
+    for (let i = 0; i < pips; i++) {
+      const ang = (Math.PI * 2 * i) / pips - Math.PI / 2;
+      ctx.beginPath();
+      ctx.arc(cx + Math.cos(ang) * size * 0.18, cy + Math.sin(ang) * size * 0.18, pr, 0, 7);
+      ctx.fill();
+    }
+  }
+}
+function roundRect(ctx, x, y, w, h, r) {
+  ctx.beginPath();
+  ctx.moveTo(x + r, y);
+  ctx.arcTo(x + w, y, x + w, y + h, r);
+  ctx.arcTo(x + w, y + h, x, y + h, r);
+  ctx.arcTo(x, y + h, x, y, r);
+  ctx.arcTo(x, y, x + w, y, r);
+  ctx.closePath();
+}
+
+function draw() {
+  const W = boardCanvas.width, H = boardCanvas.height;
+  bctx.clearRect(0, 0, W, H);
+  bctx.fillStyle = '#0d0f14';
+  bctx.fillRect(0, 0, W, H);
+
+  // 网格
+  bctx.strokeStyle = '#1c2130';
+  bctx.lineWidth = 1;
+  for (let x = 1; x < COLS; x++) {
+    bctx.beginPath(); bctx.moveTo(x * CELL, 0); bctx.lineTo(x * CELL, H); bctx.stroke();
+  }
+  for (let y = 1; y < ROWS; y++) {
+    bctx.beginPath(); bctx.moveTo(0, y * CELL); bctx.lineTo(W, y * CELL); bctx.stroke();
+  }
+
+  // 已锁定格子
+  if (G.clearAnim) {
+    const flash = Math.sin(G.clearAnim.t / 120 * Math.PI) * 0.8;
+    const set = new Set(G.clearAnim.rows);
+    for (let y = 0; y < ROWS; y++) {
+      for (let x = 0; x < COLS; x++) {
+        if (!G.board[y][x]) continue;
+        if (set.has(y)) {
+          bctx.fillStyle = `rgba(255,255,255,${flash})`;
+          bctx.fillRect(x * CELL, y * CELL, CELL, CELL);
+        } else {
+          drawCell(bctx, x * CELL, y * CELL, CELL, G.board[y][x]);
+        }
+      }
+    }
+  } else {
+    for (let y = 0; y < ROWS; y++) {
+      for (let x = 0; x < COLS; x++) {
+        if (G.board[y][x]) drawCell(bctx, x * CELL, y * CELL, CELL, G.board[y][x]);
+      }
+    }
+    // Ghost
+    if (G.piece && G.state === 'RUNNING') {
+      const ghost = ghostY();
+      if (ghost !== G.piece.y) {
+        for (const [x, y] of cellsOf({ ...G.piece, y: ghost })) {
+          if (y >= 0) drawCell(bctx, x * CELL, y * CELL, CELL, G.piece.type, { ghost: true, alpha: 0.25 });
+        }
+      }
+      // 当前方块
+      for (const [x, y] of cellsOf(G.piece)) {
+        if (y >= 0) drawCell(bctx, x * CELL, y * CELL, CELL, G.piece.type);
+      }
+    }
+  }
+
+  drawHold();
+  drawNext();
+}
+function ghostY() {
+  let y = G.piece.y;
+  const test = { ...G.piece };
+  while (true) {
+    test.y = y + 1;
+    if (!fits(test)) break;
+    y++;
+  }
+  return y;
+}
+function drawHold() {
+  hctx.clearRect(0, 0, holdCanvas.width, holdCanvas.height);
+  if (!G.hold) return;
+  hctx.globalAlpha = G.holdUsed ? 0.35 : 1;
+  drawMini(hctx, G.hold, 0, 0, holdCanvas.width, holdCanvas.height);
+  hctx.globalAlpha = 1;
+}
+function drawNext() {
+  nctx.clearRect(0, 0, nextCanvas.width, nextCanvas.height);
+  const slotH = nextCanvas.height / 5;
+  for (let i = 0; i < Math.min(5, G.queue.length); i++) {
+    nctx.globalAlpha = i === 0 ? 1 : 0.75 - i * 0.1;
+    drawMini(nctx, G.queue[i], 0, i * slotH, nextCanvas.width, slotH);
+  }
+  nctx.globalAlpha = 1;
+}
+function drawMini(ctx, type, ox, oy, w, h) {
+  const def = SHAPES[type];
+  const cells = def.cells[0];
+  let minX = 9, maxX = -9, minY = 9, maxY = -9;
+  for (const [x, y] of cells) {
+    minX = Math.min(minX, x); maxX = Math.max(maxX, x);
+    minY = Math.min(minY, y); maxY = Math.max(maxY, y);
+  }
+  const cw = maxX - minX + 1, ch = maxY - minY + 1;
+  const cell = Math.min((w - 16) / cw, (h - 16) / ch);
+  const sx = ox + (w - cw * cell) / 2, sy = oy + (h - ch * cell) / 2;
+  for (const [x, y] of cells) {
+    drawCell(ctx, sx + (x - minX) * cell, sy + (y - minY) * cell, cell, type);
+  }
+}
+
+// ---------------- HUD ----------------
+function updateHud() {
+  document.getElementById('score').textContent = G.score.toLocaleString();
+  document.getElementById('level').textContent = G.level;
+  document.getElementById('lines').textContent = G.lines;
+  document.getElementById('combo').textContent = G.combo > 1 ? G.combo : 0;
+  const label = { READY: '就绪', RUNNING: '进行中', PAUSED: '已暂停', OVER: '已结束' }[G.state];
+  document.getElementById('stateLabel').textContent = label;
+}
+
+// ---------------- 状态切换 ----------------
+function startGame() {
+  G.board = Array.from({ length: ROWS }, () => new Array(COLS).fill(null));
+  G.score = 0; G.lines = 0; G.level = 1; G.combo = 0;
+  G.hold = null; G.holdUsed = false;
+  G.queue = []; G.bag = [];
+  G.clearAnim = null;
+  ensureQueue();
+  spawnNext();
+  G.state = 'RUNNING';
+  G.lastMs = performance.now();
+  hideOverlay();
+  updateHud();
+}
+function pauseGame() {
+  if (G.state !== 'RUNNING') return;
+  G.state = 'PAUSED';
+  showOverlay(`
+    <h2>已暂停</h2>
+    <div class="sub">逻辑与计时均已冻结</div>
+    <div class="actions">
+      <button class="btn" onclick="resumeGame()">继续</button>
+      <button class="btn" onclick="startGame()">重开</button>
+    </div>
+  `);
+  updateHud();
+}
+function resumeGame() {
+  if (G.state !== 'PAUSED') return;
+  G.state = 'RUNNING';
+  G.lastMs = performance.now();  // 关键：恢复时重置时间基准，避免跳跃
+  hideOverlay();
+  updateHud();
+}
+function gameOver() {
+  G.state = 'OVER';
+  G.piece = null;
+  showOverlay(`
+    <h2>游戏结束</h2>
+    <div class="sub">${G.score > 5000 ? '★ 新纪录！' : '再来一局？'}</div>
+    <div class="row"><span>分数</span><span>${G.score.toLocaleString()}</span></div>
+    <div class="row"><span>等级</span><span>${G.level}</span></div>
+    <div class="row"><span>消行</span><span>${G.lines}</span></div>
+    <div class="actions">
+      <button class="btn" onclick="startGame()">重开（Enter）</button>
+    </div>
+  `);
+  updateHud();
+}
+function showOverlay(html) {
+  document.getElementById('dialog').innerHTML = html;
+  document.getElementById('overlay').classList.add('show');
+}
+function hideOverlay() {
+  document.getElementById('overlay').classList.remove('show');
+}
+function showReady() {
+  G.state = 'READY';
+  G.board = Array.from({ length: ROWS }, () => new Array(COLS).fill(null));
+  showOverlay(`
+    <h2>俄罗斯方块</h2>
+    <div class="sub">TETRIS · 交互原型（设计验证用）</div>
+    <div class="row"><span>移动</span><span>← →</span></div>
+    <div class="row"><span>硬降</span><span>空格</span></div>
+    <div class="row"><span>旋转</span><span>↑ / Z</span></div>
+    <div class="row"><span>暂存</span><span>C</span></div>
+    <div class="actions">
+      <button class="btn" onclick="startGame()">开始游戏（Enter）</button>
+    </div>
+  `);
+  updateHud();
+  draw();
+}
+
+// ---------------- 键盘 ----------------
+window.addEventListener('keydown', (e) => {
+  const k = e.key;
+  if (k === 'Escape') {
+    e.preventDefault();
+    if (G.state === 'RUNNING') pauseGame();
+    else if (G.state === 'PAUSED') resumeGame();
+    return;
+  }
+  if (k === 'Enter') {
+    e.preventDefault();
+    if (G.state !== 'RUNNING') startGame();
+    return;
+  }
+  if (G.state === 'READY' && (k === ' ' || k === 'Spacebar')) {
+    e.preventDefault(); startGame(); return;
+  }
+  if (G.state !== 'RUNNING') return;
+
+  switch (k) {
+    case 'ArrowLeft':
+    case 'a': case 'A':
+      e.preventDefault();
+      if (!G.leftDown) {
+        G.leftDown = true; G.lastDir = -1;
+        if (tryMove(-1, 0)) G.dasTimer = 0; else G.dasTimer = DAS_MS;
+      }
+      break;
+    case 'ArrowRight':
+    case 'd': case 'D':
+      e.preventDefault();
+      if (!G.rightDown) {
+        G.rightDown = true; G.lastDir = 1;
+        if (tryMove(1, 0)) G.dasTimer = 0; else G.dasTimer = DAS_MS;
+      }
+      break;
+    case 'ArrowDown':
+    case 's': case 'S':
+      e.preventDefault();
+      G.downDown = true;
+      break;
+    case ' ':
+      e.preventDefault();
+      hardDrop();
+      break;
+    case 'ArrowUp': case 'w': case 'W': case 'x': case 'X':
+      e.preventDefault();
+      if (G.piece) { tryRotate(1); draw(); }
+      break;
+    case 'z': case 'Z': case 'Control':
+      e.preventDefault();
+      if (G.piece) { tryRotate(-1); draw(); }
+      break;
+    case 'c': case 'C': case 'Shift':
+      e.preventDefault();
+      holdPiece(); draw();
+      break;
+  }
+});
+window.addEventListener('keyup', (e) => {
+  switch (e.key) {
+    case 'ArrowLeft': case 'a': case 'A': G.leftDown = false; break;
+    case 'ArrowRight': case 'd': case 'D': G.rightDown = false; break;
+    case 'ArrowDown': case 's': case 'S': G.downDown = false; break;
+  }
+});
+function hardDrop() {
+  if (!G.piece) return;
+  const start = G.piece.y;
+  const target = ghostY();
+  const dist = target - start;
+  if (dist > 0) {
+    G.piece = { ...G.piece, y: target };
+    G.score += dist * 2;
+  }
+  lockPiece();
+  draw();
+}
+
+// ---------------- 按钮 ----------------
+document.getElementById('btnPause').onclick = () => {
+  if (G.state === 'RUNNING') pauseGame();
+  else if (G.state === 'PAUSED') resumeGame();
+};
+document.getElementById('btnRestart').onclick = () => startGame();
+document.getElementById('btnSettings').onclick = () => {
+  showOverlay(`
+    <h2>设置</h2>
+    <div class="sub">原型仅示意布局，实际用 FlatLaf 控件</div>
+    <div class="row"><span>DAS 延迟</span><span>167ms</span></div>
+    <div class="row"><span>ARR 间隔</span><span>33ms</span></div>
+    <div class="row"><span>锁定延迟</span><span>500ms</span></div>
+    <div class="row"><span>显示 Ghost</span><span>开</span></div>
+    <div class="actions"><button class="btn" onclick="hideOverlay()">关闭</button></div>
+  `);
+};
+
+// ---------------- 启动 ----------------
+window.addEventListener('resize', resize);
+showReady();
+resize();
+requestAnimationFrame((t) => { G.lastMs = t; requestAnimationFrame(tick); });
+</script>
+</body>
+</html>
