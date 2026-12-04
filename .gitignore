@@ -3,8 +3,12 @@ out/
 tools/out/
 *.class
 
-# 运行时依赖：run.sh 首次运行会自动下载并校验，不入库
-lib/
+# 运行时依赖：mp3 解码链（jlayer / mp3spi / tritonus-share）必须入库。
+# run.sh 只自动下载 FlatLaf，不会下载这三个 jar；clone 后缺失会让
+# 所有 mp3 解码失败（背景音乐时长断言变 0.0s）。
+# FlatLaf 由 run.sh 首次运行自动下载并做 SHA1 校验，故不入库。
+lib/flatlaf-*.jar
+lib/flatlaf-*.jar.sha1
 
 # 运行时状态与日志
 .highscore
