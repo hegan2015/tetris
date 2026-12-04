@@ -875,16 +875,19 @@ public final class SelfTest {
         check(g4.won(), "最后一关清空应标记获胜");
         check(!g4.endgameAdvancePending(), "最后一关清空应直接结束，不该再有过场");
 
-        // 关号递增：行数逐关不减，且末关最厚
+        // 末关垃圾堆最厚。注意行数<b>不是</b>逐关递增：第 5 关是 4 行、第 8 关是 6 行，
+        // 都比前一关矮，靠双洞行密度变难（见 GameMode.ENDGAME_STAGE_HOLES 的说明）。
         check(GameMode.endgameRows(0) < GameMode.endgameRows(stages - 1),
                 "末关行数应大于首关（难度递进）");
         eq(GameMode.endgameRows(-5), GameMode.endgameRows(0), "负关号应夹到首关（不返回 0 行）");
         eq(GameMode.endgameRows(999), GameMode.endgameRows(stages - 1), "越界关号应夹到末关");
 
-        // 难度轴是「空格总数」：关数越大空格越多，否则只加行不加洞时挖法一样、玩家感觉不到变难
+        // 难度轴是实测通关率，不是空格总数：实测同一个空格数下难度最多差 38 个点
+        // （3 行 1,1,2＝61%、4 行 1,1,2,2＝23%、5 行 1,1,1,1,2＝30%，空格分别是 4/6/6）。
+        // 所以这里只断言「空格数不减」，逐关的难度顺序由下面的金表钉住。
         for (int st = 1; st < stages; st++) {
-            check(GameMode.endgameHoles(st) > GameMode.endgameHoles(st - 1),
-                    "第 " + (st + 1) + " 关空格数应多于第 " + st + " 关（"
+            check(GameMode.endgameHoles(st) >= GameMode.endgameHoles(st - 1),
+                    "第 " + (st + 1) + " 关空格数不应少于第 " + st + " 关（"
                             + GameMode.endgameHoles(st) + " vs " + GameMode.endgameHoles(st - 1) + "）");
         }
         // 每关「每行洞数」的长度必须等于行数，且每行至少 1 洞（0 洞行会自带消行，凭空送分）
@@ -894,6 +897,8 @@ public final class SelfTest {
                     "第 " + (st + 1) + " 关每行洞数的条目数应等于行数");
             for (int k : perRow) {
                 check(k >= 1, "第 " + (st + 1) + " 关不应有 0 洞行（实际 " + k + " 洞）");
+                // 3 洞行实测只有 10%（3 行 3,3,3），属劝退配置，不进关卡表
+                check(k <= 2, "第 " + (st + 1) + " 关不应有 3 洞以上的行（实际 " + k + " 洞）");
             }
         }
         // 末关必须真的出现 2 洞行（否则「加洞」这条难度轴压根没生效）
@@ -902,10 +907,33 @@ public final class SelfTest {
             if (k >= 2) lastHasDouble = true;
         }
         check(lastHasDouble, "末关应含至少一个多洞行（难度递进的落点）");
-        // 但总空格不能越过实测的劝退线：末关 6 空格＝理想通关率 30%，
-        // 再往上（6 行含 2 洞 13%、含两个 2 洞 5%）属于「几乎不可通关」，不做关卡
-        check(GameMode.endgameHoles(stages - 1) <= 6,
-                "末关空格数应 <= 6（实测 7 空格起通关率跌到 13% 以下）");
+        // 但末关不能越过实测的劝退线：末关 8 空格＝真实通关率 11%（贪心下界，人类更强）。
+        // 对照实测更狠的配置：6 行含 2 个双洞行 5%、8 行全 1 洞 6%、7 行全 1 洞 18%；
+        // 选档判据是「末关真实通关率不低于 10%」。
+        check(GameMode.endgameHoles(stages - 1) <= 8,
+                "末关空格数应 <= 8（实测 8 空格真实通关率 11%，再往上逼近劝退区）");
+
+        // 金表：钉住 8 关的确切配置。改关卡必须同步改这里并重跑 tools/DigReal8 取新通关率，
+        // 否则「加一关」这类改动会静默把难度顺序弄乱——空格数已经管不住顺序了。
+        int[][] golden = {
+                {1, 1, 1},
+                {1, 1, 1, 1},
+                {1, 1, 1, 1, 1},
+                {1, 1, 1, 1, 2},
+                {1, 1, 2, 2},
+                {1, 1, 1, 1, 1, 1},
+                {1, 1, 1, 1, 1, 1, 1},
+                {1, 1, 1, 1, 2, 2},
+        };
+        eq(stages, 8, "残局应为 8 关");
+        for (int st = 0; st < golden.length && st < stages; st++) {
+            int[] got = GameMode.endgameHolesPerRow(st);
+            eq(got.length, golden[st].length, "第 " + (st + 1) + " 关行数与金表不符");
+            for (int i = 0; i < got.length && i < golden[st].length; i++) {
+                eq(got[i], golden[st][i],
+                        "第 " + (st + 1) + " 关从底往上第 " + (i + 1) + " 行的洞数与金表不符");
+            }
+        }
         // 关卡表是全局常量：返回副本，外部改了不许污染后续关卡
         int[] copy = GameMode.endgameHolesPerRow(0);
         int before0 = copy[0];
