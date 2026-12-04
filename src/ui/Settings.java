@@ -36,10 +36,14 @@ public final class Settings {
      * 背景音乐开关。与 {@link #sound}（音效）相互独立：有人要音效不要音乐，
      * 也有人反过来，合成一个开关两头不讨好。
      *
-     * <p>默认<b>关闭</b>：音乐是"要不要"而非"有没有"的功能，开局突然放曲子打扰
-     * 玩家（尤其戴着耳机在工作间隙开一局），比"想听时自己去开"冒犯得多。
+     * <p>默认<b>开启</b>：{@code korobeiniki} 这类本曲就是俄罗斯方块的听觉标识，
+     * 默认不放会让新玩家以为"这游戏没音乐"，氛围也少一大半。想安静的人在设置
+     * 面板或工具栏关掉即可，偏好会落盘，下次启动仍尊重玩家的选择。
+     *
+     * <p>改的只是<b>出厂初值</b>：已有 {@code .settings} 的旧存档会被原样读回，
+     * 不会因为这次改动就把玩家已经关掉的音乐又打开。
      */
-    public boolean music = false;
+    public boolean music = true;
     /** 背景音乐曲目 id（对应 {@code assets/audio/<id>.mp3}）。空串或未知 id 由
      *  {@code AudioLoader.loadMusic} 兜底为默认曲目。 */
     public String musicTrack = "";
@@ -224,7 +228,7 @@ public final class Settings {
         sound = true;
         volume = 70;
         shake = false;
-        music = false;
+        music = true;
         musicTrack = "";
         garbage = false;
         garbageIntervalMs = 20_000;

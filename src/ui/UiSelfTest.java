@@ -161,11 +161,11 @@ public final class UiSelfTest {
     }
 
     /**
-     * 默认值契约：音效<b>开</b>、背景音乐<b>关</b>。
+     * 默认值契约：音效<b>开</b>、背景音乐也<b>开</b>。
      *
-     * <p>锁死这一条的理由：两者听感诉求不同。音效是操作反馈（消行/落地要有声，
-     * 否则手感发虚），背景音乐是环境氛围（开局自己响起来会打扰人，尤其在
-     * 戴着耳机干别的事时切进来一局）。所以"默认有反馈、默认无打扰"。
+     * <p>为什么要把这条钉死：两个开关彼此独立（按 M 只静音音效、不碰音乐），若有人
+     * 把某项悄悄改回默认关，另一项的断言不会变红，套件照样全绿——只有直接断言出厂
+     * 初值才能发现。玩家随时可在设置面板关掉，偏好会落盘，下次启动仍按其选择。
      */
     private static void testDefaultAudioSwitches() throws Exception {
         Path tmp = Files.createTempDirectory("tetris-defaults-");
@@ -175,15 +175,15 @@ public final class UiSelfTest {
             // 全新安装：没有 .settings 文件，全部取字段初值
             Settings s = new Settings();
             check("默认应有音效（sound=true）", s.sound);
-            check("默认不应有背景音乐（music=false）", !s.music);
+            check("默认应有背景音乐（music=true）", s.music);
             check("默认音量应为 70（实际 " + s.volume + "）", s.volume == 70);
 
-            // 重置为默认后，两者也必须回到"音效开、音乐关"
+            // 重置为默认后，两者也必须回到"音效开、音乐开"
             s.sound = false;
-            s.music = true;
+            s.music = false;
             s.resetToDefaults();
             check("重置后应恢复音效开", s.sound);
-            check("重置后应保持背景音乐关", !s.music);
+            check("重置后应恢复背景音乐开", s.music);
         } finally {
             restoreHome(oldHome);
             deleteDir(tmp);
