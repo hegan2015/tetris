@@ -19,6 +19,7 @@ import audio.SoundPlayer;
 import audio.AudioLoader;
 import audio.Sfx;
 import game.Board;
+import game.GameMode;
 import game.GameState;
 import game.Piece;
 import game.PieceType;
@@ -46,6 +47,7 @@ public final class UiSelfTest {
         testOverlayRendering();
         testClearFlash();
         testKeyBindings();
+        testModeKeys();
         testKeyBehaviors();
         testAudioAssets();
         testAudioDeterminism();
@@ -487,6 +489,8 @@ public final class UiSelfTest {
         "pressed UP", "pressed W", "pressed X", "pressed Z",
         "pressed SPACE", "pressed C", "pressed SHIFT",
         "pressed ESCAPE", "pressed P", "pressed ENTER", "pressed M",
+        "pressed 1", "pressed 2", "pressed 3", "pressed 4",
+        "pressed NUMPAD1", "pressed NUMPAD2", "pressed NUMPAD3", "pressed NUMPAD4",
     };
 
     private static void testKeyBindings() {
@@ -494,6 +498,51 @@ public final class UiSelfTest {
         for (String s : KEY_STROKES) {
             check("键位应已绑定: " + s, binding(panel, s) != null);
         }
+    }
+
+    /**
+     * 数字键切换模式。
+     *
+     * <p>实机故障：玩家点一下棋盘就已开局（{@code installMouse} 在 READY 上点击即
+     * {@code startGame()}），此后按 1/2/3/4 被静默忽略，表现为"数字键选不了模式"。
+     * READY 下只切选择不自动开局；对局中按数字键要按新模式重开。
+     */
+    private static void testModeKeys() {
+        GamePanel panel = new GamePanel(new Settings(), new SoundPlayer());
+        panel.setSize(820, 760);
+        GameState g = panel.game();
+
+        // READY：只切选择，不自动开局
+        press(panel, "pressed 2");
+        check("READY 下按 2 应切到冲刺", panel.mode() == GameMode.SPRINT
+                && GameMode.labelOf(panel.mode()).equals("冲刺 40 行"));
+        check("READY 下按 2 不应自动开局", g.phase() == GameState.Phase.READY);
+        press(panel, "pressed 4");
+        check("READY 下按 4 应切到残局", panel.mode() == GameMode.ENDGAME);
+        check("READY 下按 4 仍不应自动开局", g.phase() == GameState.Phase.READY);
+
+        // 开局（残局）后按 3：应切到限时并重开
+        panel.startGame();
+        check("开局后应进入残局", g.mode() == GameMode.ENDGAME
+                && g.phase() == GameState.Phase.RUNNING);
+        press(panel, "pressed 3");
+        check("对局中按 3 应切到限时并重开",
+                panel.mode() == GameMode.ULTRA && g.mode() == GameMode.ULTRA
+                        && g.phase() == GameState.Phase.RUNNING);
+
+        // 暂停中按 1：同样应切到马拉松并开始新局
+        panel.togglePause();
+        check("暂停后应处于 PAUSED", g.phase() == GameState.Phase.PAUSED);
+        press(panel, "pressed 1");
+        check("暂停中按 1 应切到马拉松并开始新局",
+                panel.mode() == GameMode.MARATHON && g.mode() == GameMode.MARATHON
+                        && g.phase() == GameState.Phase.RUNNING);
+
+        // 小键盘数字与主键盘等价
+        press(panel, "pressed NUMPAD4");
+        check("小键盘 4 应切到残局并重开",
+                panel.mode() == GameMode.ENDGAME && g.mode() == GameMode.ENDGAME
+                        && g.phase() == GameState.Phase.RUNNING);
     }
 
     /** 按键行为：走与实机完全相同的 InputMap → ActionMap → action 链路。 */

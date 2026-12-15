@@ -359,20 +359,33 @@ public final class GamePanel extends JPanel {
             repaint();
         });
 
-        // 模式切换：只在未开局时可切，避免玩到一半条件突变。
-        // 这四个是固定快捷键，不进可重映射表（它们不属于"操作手感"）。
+        // 模式切换：固定快捷键，不进可重映射表（它们不属于"操作手感"）。
+        // 主键盘数字与小键盘数字都绑：只绑主键盘时，习惯右手小键盘的玩家按了没反应。
         bind(im, am, "pressed 1", "modeMarathon", () -> selectMode(GameMode.MARATHON));
         bind(im, am, "pressed 2", "modeSprint",   () -> selectMode(GameMode.SPRINT));
         bind(im, am, "pressed 3", "modeUltra",    () -> selectMode(GameMode.ULTRA));
         bind(im, am, "pressed 4", "modeEndgame",  () -> selectMode(GameMode.ENDGAME));
+        bind(im, am, "pressed NUMPAD1", "modeMarathonPad", () -> selectMode(GameMode.MARATHON));
+        bind(im, am, "pressed NUMPAD2", "modeSprintPad",   () -> selectMode(GameMode.SPRINT));
+        bind(im, am, "pressed NUMPAD3", "modeUltraPad",    () -> selectMode(GameMode.ULTRA));
+        bind(im, am, "pressed NUMPAD4", "modeEndgamePad",  () -> selectMode(GameMode.ENDGAME));
     }
 
-    /** 选模式：仅在 READY / OVER 生效，开局后忽略，防止中途换目标。 */
+    /**
+     * 选模式。
+     *
+     * <p>READY / OVER 下只切选择、不自动开局（玩家还要看清目标再按 Enter）；
+     * 对局中（RUNNING / PAUSED）按模式键是明确意图，直接按新模式重开——
+     * 早前这里静默 return，玩家点过棋盘（一按即开局）后再按 1/2/3/4
+     * 毫无反应，看起来就是"数字键选不了模式"。
+     */
     private void selectMode(GameMode m) {
-        if (game.phase() == GameState.Phase.RUNNING
-                || game.phase() == GameState.Phase.PAUSED) return;
         setMode(m);
         if (listener != null) listener.onModeChanged(m);
+        if (game.phase() == GameState.Phase.RUNNING
+                || game.phase() == GameState.Phase.PAUSED) {
+            startGame();
+        }
         repaint();
     }
 
