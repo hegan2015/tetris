@@ -39,18 +39,28 @@ public final class TetrisGame {
     private JLabel bestLabel;
     private JButton muteButton;
 
+    /**
+     * 最高分缓存。此前 refreshChrome 每 200ms 调一次 settings.loadHighScore()，
+     * 等于空闲时也在持续读 .highscore 文件；改为启动/结算时更新缓存即可。
+     */
+    private int bestScore;
+    /** 上次写进控件的文本：没变就不 setText，避免无谓的界面重绘。 */
+    private String lastPauseText, lastScoreText, lastBestText, lastMuteText;
+
     public static void main(String[] args) {
         SwingUtilities.invokeLater(() -> new TetrisGame().run());
     }
 
     private void run() {
         settings.load();
+        bestScore = settings.loadHighScore();
         installLookAndFeel();
 
         panel = new GamePanel(settings, sound, music);
         panel.setListener(new GamePanel.Listener() {
             @Override
             public void onGameOver(int score, boolean newRecord) {
+                bestScore = settings.loadHighScore();
                 refreshChrome();
             }
 
@@ -91,8 +101,11 @@ public final class TetrisGame {
         // 免得启动瞬间方块就开始掉、玩家还在找窗口
         refreshChrome();
 
-        // 分数每帧可能变，用低频定时器刷新顶部文字即可，避免每帧重设文本
-        javax.swing.Timer chromeTimer = new javax.swing.Timer(200, e -> refreshChrome());
+        // 分数只在对局中会变：非运行态（READY/PAUSED/OVER）不需要周期刷新，
+        // 否则空闲时 5Hz 的定时器 + 文本重设一直在空转。
+        javax.swing.Timer chromeTimer = new javax.swing.Timer(250, e -> {
+            if (panel.game().phase() == GameState.Phase.RUNNING) refreshChrome();
+        });
         chromeTimer.start();
     }
 
@@ -193,19 +206,23 @@ public final class TetrisGame {
         return bar;
     }
 
-    /** 把内核状态同步到顶部工具条。 */
+    /** 把内核状态同步到顶部工具条。只在文本真的变了才写控件，减少无谓重绘。 */
     private void refreshChrome() {
         if (panel == null || pauseButton == null) return;
         GameState g = panel.game();
-        pauseButton.setText(switch (g.phase()) {
+        String pause = switch (g.phase()) {
             case READY -> "开始";
             case PAUSED -> "继续";
             case OVER -> "重开";
             default -> "暂停";
-        });
-        scoreLabel.setText("分数 " + g.scoring().score());
-        bestLabel.setText("最高分 " + settings.loadHighScore());
-        muteButton.setText(settings.sound ? "♪ 开" : "♪ 关");
+        };
+        String score = "分数 " + g.scoring().score();
+        String best = "最高分 " + bestScore;
+        String mute = settings.sound ? "♪ 开" : "♪ 关";
+        if (!pause.equals(lastPauseText)) { pauseButton.setText(pause); lastPauseText = pause; }
+        if (!score.equals(lastScoreText)) { scoreLabel.setText(score); lastScoreText = score; }
+        if (!best.equals(lastBestText)) { bestLabel.setText(best); lastBestText = best; }
+        if (!mute.equals(lastMuteText)) { muteButton.setText(mute); lastMuteText = mute; }
     }
 
     private void installLookAndFeel() {

@@ -64,6 +64,9 @@ public final class GamePanel extends JPanel {
 
     private final Timer timer;
     private long lastTickMs;
+    /** 上一次真正触发重绘时的视图签名；配合 paintSigValid 做脏检查。 */
+    private long lastPaintSig;
+    private boolean paintSigValid;
 
     // ---- 动画/事件检测 ----
     private int lastSeenLockCount;
@@ -219,9 +222,102 @@ public final class GamePanel extends JPanel {
         lastTickMs = now;
         if (dt > MAX_DT_MS) dt = MAX_DT_MS;
 
+        if (game.phase() != GameState.Phase.RUNNING) {
+            // 非对局态（READY / PAUSED / OVER）画面本身静止：只有短时动画
+            // （消行闪光、升级横幅）还没播完时才需要补帧。此前这里无条件
+            // 每 16ms 整屏重绘，启动停在 READY 遮罩上空闲就烧掉半个核。
+            if (hasActiveAnimation(now)) repaint();
+            return;
+        }
+
         game.tick(dt);
         detectEvents(now);
-        repaint();
+
+        // 对局中也不是每帧画面都会变：重力每格间隔通常是几百毫秒到 1 秒，
+        // 期间的 60 帧里大半是空帧。此前无条件 repaint() 让整屏抗锯齿绘制
+        // 持续占用约 3/4 个核（实测 72%）。这里按「视图签名」做脏检查，
+        // 状态没变就不重绘；动画活跃时强制逐帧。
+        long sig = viewSignature();
+        boolean animating = hasActiveAnimation(now);
+        if (!paintSigValid || animating || sig != lastPaintSig) {
+            paintSigValid = true;
+            lastPaintSig = sig;
+            repaint();
+        }
+    }
+
+    /** 是否还有画在屏幕上的短时动画需要逐帧推进。 */
+    private boolean hasActiveAnimation(long now) {
+        if (clearAnimating && now - clearAnimStartMs < CLEAR_ANIM_MS) return true;
+        if (levelUpBannerStartMs > 0 && now - levelUpBannerStartMs < 900) return true;
+        // 残局过关横幅的淡入淡出由剩余过渡毫秒驱动，也在逐帧变化
+        return game.endgameAdvancePending()
+                && game.phase() == GameState.Phase.RUNNING;
+    }
+
+    /**
+     * paintComponent 所依赖状态的紧凑签名，用来判断「画面是否可能变化」。
+     *
+     * <p>必须覆盖 paint 会读到的<b>每一个</b>可变来源：棋盘每格（含垃圾标记）、
+     * 当前方块、Ghost、Hold、计分、预览、统计、残局进度、垃圾倒计时与动画标记。
+     * 漏一项就会表现为「操作了但画面不更新」——比多画几帧严重得多。
+     *
+     * <p>成本：每帧 200 格扫描 + 几十次整数混合，远低于一次整屏 Java2D 重绘。
+     */
+    private long viewSignature() {
+        long h = 1125899906842597L;
+        Board b = game.board();
+        for (int y = 0; y < Board.ROWS; y++) {
+            for (int x = 0; x < Board.COLS; x++) {
+                PieceType t = b.at(x, y);
+                int code = t == null ? 0
+                        : t.ordinal() + 1 + (b.isGarbage(x, y) ? 16 : 0);
+                h = h * 31 + code;
+            }
+        }
+        Piece cur = game.current();
+        if (cur != null) {
+            h = h * 31 + cur.type.ordinal();
+            h = h * 31 + cur.rot;
+            h = h * 31 + cur.x;
+            h = h * 31 + cur.y;
+        }
+        h = h * 31 + (game.ghostEnabled() ? 1 : 0);
+        h = h * 31 + game.ghostY();
+        PieceType held = game.heldPiece();
+        h = h * 31 + (held == null ? -1 : held.ordinal());
+        h = h * 31 + (game.holdUsed() ? 1 : 0);
+
+        Scoring s = game.scoring();
+        h = h * 31 + s.score();
+        h = h * 31 + s.lines();
+        h = h * 31 + s.level();
+        h = h * 31 + s.combo();
+        h = h * 31 + (s.backToBack() ? 1 : 0);
+        h = h * 31 + s.lastGain();
+
+        for (PieceType p : game.preview()) {
+            h = h * 31 + (p == null ? 0 : p.ordinal() + 1);
+        }
+
+        // 界面上的用时/PPS/倒计时只精确到 0.5s 或 1s：用粗粒度让签名别每帧抖动
+        h = h * 31 + (int) (game.playTimeMs() / 500);
+        h = h * 31 + game.pieceCount();
+        h = h * 31 + game.tetrisCount();
+        h = h * 31 + game.tspinCount();
+        h = h * 31 + game.lockCount();
+
+        h = h * 31 + game.mode().ordinal();
+        h = h * 31 + game.endgameStage();
+        h = h * 31 + (game.endgameAdvancePending() ? 1 : 0);
+        h = h * 31 + game.endgameRows();
+        h = h * 31 + game.endgameHoles();
+        h = h * 31 + (int) (game.endgameTransitionMs() / 50);
+
+        h = h * 31 + (game.garbageEnabled() ? 1 : 0);
+        h = h * 31 + game.garbageLinesRisen();
+        h = h * 31 + (int) ((game.msToNextGarbage() + 500) / 1000);
+        return h;
     }
 
     /**
