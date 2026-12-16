@@ -130,7 +130,7 @@ public final class TetrisGame {
 
         modeBox = new JComboBox<>(GameMode.values());
         modeBox.setSelectedItem(panel.mode());
-        modeBox.setFont(Theme.plain(13));
+        modeBox.setFont(Theme.plain(11));
         // 工具栏控件一律不抢键盘焦点：否则焦点停在下拉框/按钮上时，
         // SPACE 会被 JButton(WHEN_FOCUSED) / JComboBox 先吃掉，硬降失效。
         modeBox.setFocusable(false);
@@ -145,7 +145,7 @@ public final class TetrisGame {
         left.add(modeBox);
 
         pauseButton = new JButton("开始");
-        pauseButton.setFont(Theme.plain(13));
+        pauseButton.setFont(Theme.plain(11));
         pauseButton.setFocusable(false);
         pauseButton.addActionListener(e -> {
             // READY/OVER 下这个按钮是"开始"，其余状态才是暂停/继续
@@ -159,7 +159,7 @@ public final class TetrisGame {
         });
 
         JButton restart = new JButton("重开");
-        restart.setFont(Theme.plain(13));
+        restart.setFont(Theme.plain(11));
         restart.setFocusable(false);
         restart.addActionListener(e -> {
             panel.startGame();
@@ -167,7 +167,7 @@ public final class TetrisGame {
         });
 
         JButton settingsButton = new JButton("设置");
-        settingsButton.setFont(Theme.plain(13));
+        settingsButton.setFont(Theme.plain(11));
         settingsButton.setFocusable(false);
         settingsButton.addActionListener(e -> {
             new SettingsPanel(frame, settings, () -> {
@@ -181,7 +181,7 @@ public final class TetrisGame {
         });
 
         muteButton = new JButton();
-        muteButton.setFont(Theme.plain(13));
+        muteButton.setFont(Theme.plain(11));
         muteButton.setFocusable(false);
         muteButton.addActionListener(e -> {
             settings.sound = !settings.sound;
