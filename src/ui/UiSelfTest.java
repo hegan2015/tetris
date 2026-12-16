@@ -263,13 +263,14 @@ public final class UiSelfTest {
     private static void testLayoutGeometry() {
         Settings settings = new Settings();
         GamePanel panel = new GamePanel(settings, new SoundPlayer());
-        panel.setSize(820, 760);
+        panel.setSize(Theme.px(820), Theme.px(760));
         // 必须进入 RUNNING：非运行态会整屏盖一层 OVERLAY（drawOverlayIfNeeded），
         // 底色探针会被压暗，测到的就不是棋盘本身的颜色了。
         panel.game().start();
 
         BufferedImage img = render(panel);
-        check("渲染尺寸应为 820x760", img.getWidth() == 820 && img.getHeight() == 760);
+        check("渲染尺寸应为 " + Theme.px(820) + "x" + Theme.px(760),
+                img.getWidth() == Theme.px(820) && img.getHeight() == Theme.px(760));
 
         int[] m = panel.layoutMetrics();
         int cell = m[0], bx = m[1], by = m[2], bw = m[3], bh = m[4];
@@ -278,12 +279,12 @@ public final class UiSelfTest {
         check("棋盘宽应为 10 格（格 " + cell + "，宽 " + bw + "）", bw == cell * 10);
         check("棋盘高应为 20 格（格 " + cell + "，高 " + bh + "）", bh == cell * 20);
         check("棋盘不得超出面板（x=" + bx + " y=" + by + " w=" + bw + " h=" + bh + "）",
-                bx >= 0 && by >= 0 && bx + bw <= 820 && by + bh <= 760);
-        check("棋盘应尽量填满可用高度（高 " + bh + "，面板高 760）", bh >= 760 - 80);
+                bx >= 0 && by >= 0 && bx + bw <= Theme.px(820) && by + bh <= Theme.px(760));
+        check("棋盘应尽量填满可用高度（高 " + bh + "，面板高 " + Theme.px(760) + "）", bh >= Theme.px(760) - Theme.px(80));
 
         // 棋盘横向居中：左右留白之差不超过 2px
         int leftGap = bx;
-        int rightGap = 820 - (bx + bw);
+        int rightGap = Theme.px(820) - (bx + bw);
         check("棋盘应水平居中（左 " + leftGap + "，右 " + rightGap + "）",
                 Math.abs(leftGap - rightGap) <= 2);
 
@@ -308,7 +309,7 @@ public final class UiSelfTest {
     private static void testRegionRendering() {
         Settings settings = new Settings();
         GamePanel panel = new GamePanel(settings, new SoundPlayer());
-        panel.setSize(820, 760);
+        panel.setSize(Theme.px(820), Theme.px(760));
         GameState g = panel.game();
         g.start();
 
@@ -329,17 +330,17 @@ public final class UiSelfTest {
         check("画面应包含全部 7 种方块颜色（实际 " + found + " 种）", found == 7);
 
         // 左侧栏区域应有非背景像素（编号或方块）
-        check("左侧栏应有内容", regionHasContent(img, 20, 80, 150, 600));
+        check("左侧栏应有内容", regionHasContent(img, Theme.px(20), Theme.px(80), Theme.px(150), Theme.px(600)));
         // 右侧栏同理
         check("右侧栏应有内容",
-                regionHasContent(img, img.getWidth() - 170, 80, 150, 400));
+                regionHasContent(img, img.getWidth() - Theme.px(170), Theme.px(80), Theme.px(150), Theme.px(400)));
     }
 
     /** READY 遮罩应覆盖画面，且比正常画面更暗。 */
     private static void testOverlayRendering() {
         Settings settings = new Settings();
         GamePanel panel = new GamePanel(settings, new SoundPlayer());
-        panel.setSize(820, 760);
+        panel.setSize(Theme.px(820), Theme.px(760));
         GameState g = panel.game();
         g.start();
 
@@ -399,7 +400,7 @@ public final class UiSelfTest {
      */
     private static void testClearFlash() {
         GamePanel panel = new GamePanel(new Settings(), new SoundPlayer());
-        panel.setSize(820, 760);
+        panel.setSize(Theme.px(820), Theme.px(760));
         panel.game().start();
 
         int[] m = panel.layoutMetrics();
@@ -509,7 +510,7 @@ public final class UiSelfTest {
      */
     private static void testModeKeys() {
         GamePanel panel = new GamePanel(new Settings(), new SoundPlayer());
-        panel.setSize(820, 760);
+        panel.setSize(Theme.px(820), Theme.px(760));
         GameState g = panel.game();
 
         // READY：只切选择，不自动开局
@@ -549,7 +550,7 @@ public final class UiSelfTest {
     private static void testKeyBehaviors() {
         Settings settings = new Settings();
         GamePanel panel = new GamePanel(settings, new SoundPlayer());
-        panel.setSize(820, 760);
+        panel.setSize(Theme.px(820), Theme.px(760));
         GameState g = panel.game();
         g.start();
 
@@ -850,7 +851,7 @@ public final class UiSelfTest {
     private static void testStartupWaitsForPlayer() {
         Settings settings = new Settings();
         GamePanel panel = new GamePanel(settings, new SoundPlayer());
-        panel.setSize(820, 760);
+        panel.setSize(Theme.px(820), Theme.px(760));
         GameState g = panel.game();
 
         check("启动后应处于 READY（实际 " + g.phase() + "）",

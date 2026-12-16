@@ -45,7 +45,7 @@ public final class SettingsPanel extends JDialog {
         setLayout(new BorderLayout());
         JPanel form = new JPanel();
         form.setLayout(new BoxLayout(form, BoxLayout.Y_AXIS));
-        form.setBorder(BorderFactory.createEmptyBorder(18, 20, 12, 20));
+        form.setBorder(BorderFactory.createEmptyBorder(Theme.px(18), Theme.px(20), Theme.px(12), Theme.px(20)));
 
         // ---- 手感 ----
         form.add(sectionTitle("手感"));
@@ -66,19 +66,19 @@ public final class SettingsPanel extends JDialog {
         });
         form.add(arr);
 
-        form.add(Box.createVerticalStrut(10));
+        form.add(Box.createVerticalStrut(Theme.px(10)));
         form.add(fieldLabel("锁定延迟"));
         Integer[] lockOptions = {0, 250, 500, 1000};
         JComboBox<Integer> lockCombo = new JComboBox<>(lockOptions);
         lockCombo.setSelectedItem(settings.lockDelayMs);
-        lockCombo.setMaximumSize(new Dimension(160, 30));
+        lockCombo.setMaximumSize(new Dimension(Theme.px(160), Theme.px(30)));
         lockCombo.addActionListener(e -> {
             if (lockCombo.getSelectedItem() instanceof Integer ms) {
                 settings.lockDelayMs = ms;
                 onChanged.run();
             }
         });
-        JPanel lockRow = new JPanel(new FlowLayout(FlowLayout.LEFT, 6, 0));
+        JPanel lockRow = new JPanel(new FlowLayout(FlowLayout.LEFT, Theme.px(6), 0));
         lockRow.setOpaque(false);
         lockRow.add(lockCombo);
         JLabel lockHint = new JLabel("ms（越大越宽容）");
@@ -87,7 +87,7 @@ public final class SettingsPanel extends JDialog {
         form.add(lockRow);
 
         // ---- 显示 ----
-        form.add(Box.createVerticalStrut(16));
+        form.add(Box.createVerticalStrut(Theme.px(16)));
         form.add(sectionTitle("显示"));
         form.add(checkBox("显示 Ghost（落点预览）", settings.ghost, v -> {
             settings.ghost = v;
@@ -95,13 +95,13 @@ public final class SettingsPanel extends JDialog {
         }));
 
         // ---- 挑战 ----
-        form.add(Box.createVerticalStrut(16));
+        form.add(Box.createVerticalStrut(Theme.px(16)));
         form.add(sectionTitle("挑战（可选）"));
         form.add(checkBox("垃圾行上升：按间隔从底部推入障碍行", settings.garbage, v -> {
             settings.garbage = v;
             onChanged.run();
         }));
-        JPanel garbageRow = new JPanel(new FlowLayout(FlowLayout.LEFT, 6, 0));
+        JPanel garbageRow = new JPanel(new FlowLayout(FlowLayout.LEFT, Theme.px(6), 0));
         garbageRow.setOpaque(false);
         JLabel garbageHint = new JLabel("每");
         garbageHint.setFont(Theme.plain(11));
@@ -109,7 +109,7 @@ public final class SettingsPanel extends JDialog {
         Integer[] garbageOptions = {10, 20, 30, 60};
         JComboBox<Integer> garbageCombo = new JComboBox<>(garbageOptions);
         garbageCombo.setSelectedItem(Math.max(10, Math.round(settings.garbageIntervalMs / 1000f)));
-        garbageCombo.setMaximumSize(new Dimension(90, 30));
+        garbageCombo.setMaximumSize(new Dimension(Theme.px(90), Theme.px(30)));
         garbageCombo.addActionListener(e -> {
             if (garbageCombo.getSelectedItem() instanceof Integer sec) {
                 settings.garbageIntervalMs = sec * 1000;
@@ -123,7 +123,7 @@ public final class SettingsPanel extends JDialog {
         form.add(garbageRow);
 
         // ---- 声音 ----
-        form.add(Box.createVerticalStrut(16));
+        form.add(Box.createVerticalStrut(Theme.px(16)));
         form.add(sectionTitle("声音"));
         form.add(checkBox("启用音效（也可游戏中按 M）", settings.sound, v -> {
             settings.sound = v;
@@ -138,7 +138,7 @@ public final class SettingsPanel extends JDialog {
         });
         form.add(vol);
 
-        form.add(Box.createVerticalStrut(10));
+        form.add(Box.createVerticalStrut(Theme.px(10)));
         form.add(checkBox("启用背景音乐", settings.music, v -> {
             settings.music = v;
             onChanged.run();
@@ -151,7 +151,7 @@ public final class SettingsPanel extends JDialog {
         JComboBox<String> trackCombo =
                 new JComboBox<>(audio.AudioLoader.listMusicTracks());
         trackCombo.setSelectedItem(settings.musicTrackOrDefault());
-        trackCombo.setMaximumSize(new Dimension(280, 30));
+        trackCombo.setMaximumSize(new Dimension(Theme.px(280), Theme.px(30)));
         trackCombo.setRenderer(new javax.swing.DefaultListCellRenderer() {
             @Override
             public Component getListCellRendererComponent(javax.swing.JList<?> list, Object value,
@@ -170,14 +170,14 @@ public final class SettingsPanel extends JDialog {
                 onChanged.run();
             }
         });
-        JPanel trackRow = new JPanel(new FlowLayout(FlowLayout.LEFT, 6, 0));
+        JPanel trackRow = new JPanel(new FlowLayout(FlowLayout.LEFT, Theme.px(6), 0));
         trackRow.setOpaque(false);
         trackRow.add(trackCombo);
         form.add(trackRow);
         form.add(hintLabel("换曲立即生效（对局中也可切换）"));
 
         // ---- 键位 ----
-        form.add(Box.createVerticalStrut(16));
+        form.add(Box.createVerticalStrut(Theme.px(16)));
         form.add(sectionTitle("键位（点按钮后按新键，Esc 取消）"));
         JPanel keysPanel = new JPanel();
         keysPanel.setLayout(new BoxLayout(keysPanel, BoxLayout.Y_AXIS));
@@ -190,7 +190,7 @@ public final class SettingsPanel extends JDialog {
             row.setOpaque(false);
             row.add(fieldLabel(a.label()), BorderLayout.WEST);
             row.add(btn, BorderLayout.CENTER);
-            row.setMaximumSize(new Dimension(Integer.MAX_VALUE, 32));
+            row.setMaximumSize(new Dimension(Integer.MAX_VALUE, Theme.px(32)));
             keysPanel.add(row);
         }
         form.add(keysPanel);
@@ -198,7 +198,7 @@ public final class SettingsPanel extends JDialog {
         add(new JScrollPane(form), BorderLayout.CENTER);
 
         // ---- 底部 ----
-        JPanel buttons = new JPanel(new FlowLayout(FlowLayout.RIGHT, 10, 10));
+        JPanel buttons = new JPanel(new FlowLayout(FlowLayout.RIGHT, Theme.px(10), Theme.px(10)));
         JButton reset = new JButton("恢复默认");
         reset.addActionListener(e -> {
             settings.resetToDefaults();
@@ -217,7 +217,7 @@ public final class SettingsPanel extends JDialog {
         buttons.add(close);
         add(buttons, BorderLayout.SOUTH);
 
-        setSize(460, 560);
+        setSize(Theme.px(460), Theme.px(560));
         setLocationRelativeTo(owner);
     }
 
@@ -231,10 +231,10 @@ public final class SettingsPanel extends JDialog {
         JDialog dlg = new JDialog(this, "改键 · " + action.label(), true);
         JLabel tip = new JLabel("请按下要绑定的键（Esc 取消）", SwingConstants.CENTER);
         tip.setFont(Theme.plain(13));
-        tip.setBorder(BorderFactory.createEmptyBorder(28, 24, 28, 24));
+        tip.setBorder(BorderFactory.createEmptyBorder(Theme.px(28), Theme.px(24), Theme.px(28), Theme.px(24)));
         dlg.add(tip);
         dlg.setUndecorated(true);
-        dlg.setSize(280, 120);
+        dlg.setSize(Theme.px(280), Theme.px(120));
         dlg.setLocationRelativeTo(this);
 
         dlg.addKeyListener(new KeyAdapter() {
@@ -273,7 +273,7 @@ public final class SettingsPanel extends JDialog {
     private JLabel sectionTitle(String text) {
         JLabel l = new JLabel(text);
         l.setFont(Theme.bold(13));
-        l.setBorder(BorderFactory.createEmptyBorder(0, 0, 8, 0));
+        l.setBorder(BorderFactory.createEmptyBorder(0, 0, Theme.px(8), 0));
         return l;
     }
 
@@ -301,7 +301,7 @@ public final class SettingsPanel extends JDialog {
         JLabel l = new JLabel(text);
         l.setFont(Theme.plain(11));
         l.setForeground(Theme.TEXT_DIM);
-        l.setBorder(BorderFactory.createEmptyBorder(2, 2, 0, 0));
+        l.setBorder(BorderFactory.createEmptyBorder(Theme.px(2), Theme.px(2), 0, 0));
         return l;
     }
 
@@ -323,7 +323,7 @@ public final class SettingsPanel extends JDialog {
             setOpaque(false);
             setLayout(new GridBagLayout());
             GridBagConstraints gc = new GridBagConstraints();
-            gc.insets = new Insets(0, 0, 2, 0);
+            gc.insets = new Insets(0, 0, Theme.px(2), 0);
 
             JLabel name = new JLabel(title);
             name.setFont(Theme.plain(12));

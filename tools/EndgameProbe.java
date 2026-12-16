@@ -22,7 +22,7 @@ public final class EndgameProbe {
         settings.load();
 
         GamePanel panel = new GamePanel(settings, new SoundPlayer());
-        panel.setSize(820, 760);
+        panel.setSize(Theme.px(820), Theme.px(760));
         panel.doLayout();
         panel.setMode(GameMode.ENDGAME);
         panel.startGame();
@@ -30,7 +30,7 @@ public final class EndgameProbe {
         int rows = panel.game().board().garbageRows();
         System.out.println("模式=" + panel.game().mode() + " 垃圾行=" + rows);
 
-        BufferedImage img = new BufferedImage(820, 760, BufferedImage.TYPE_INT_RGB);
+        BufferedImage img = new BufferedImage(Theme.px(820), Theme.px(760), BufferedImage.TYPE_INT_RGB);
         Graphics2D gr = img.createGraphics();
         panel.paint(gr);
         gr.dispose();

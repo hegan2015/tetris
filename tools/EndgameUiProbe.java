@@ -29,7 +29,7 @@ public final class EndgameUiProbe {
 
         SoundPlayer sound = new SoundPlayer();
         GamePanel panel = new GamePanel(settings, sound);
-        panel.setSize(820, 760);
+        panel.setSize(Theme.px(820), Theme.px(760));
         panel.doLayout();
 
         GameState g = panel.game();
@@ -39,7 +39,7 @@ public final class EndgameUiProbe {
         // ---- 1) 侧栏：残局应有一张关卡卡片（把「等级」换掉）----
         BufferedImage running = render(panel);
         ImageIO.write(running, "png", new File("out/endgame-stage1.png"));
-        int leftInk = inkIn(running, 0, 150, 40, 700);
+        int leftInk = inkIn(running, 0, Theme.px(150), Theme.px(40), Theme.px(700));
         check(leftInk > 400, "左栏应有内容（墨迹像素 " + leftInk + "）");
 
         // ---- 2) 触发过关过场 ----
@@ -64,7 +64,7 @@ public final class EndgameUiProbe {
         check(!g.endgameAdvancePending(), "倒计时结束后应退出过场");
 
         // ---- 4) 侧栏不溢出：底部留白带不应有卡片墨迹 ----
-        int bottomInk = inkIn(transition, 0, 160, 700, 760);
+        int bottomInk = inkIn(transition, 0, Theme.px(160), Theme.px(700), Theme.px(760));
         check(bottomInk < 40, "侧栏卡片不应溢出到面板底部（底部墨迹 " + bottomInk + "）");
         BufferedImage after = render(panel);
         ImageIO.write(after, "png", new File("out/endgame-stage2.png"));
@@ -77,7 +77,8 @@ public final class EndgameUiProbe {
                 + GameMode.endgameRows(1) + "（实际 " + g.endgameRows() + "）");
 
         // ---- 6) 侧栏关卡卡片文案不得超出卡片内宽 ----
-        // 卡片宽 140、左右内边距各 12，可用 116。卡片文案带上了「行」和「洞」两个数字，
+        // 卡片宽 140×SCALE、左右内边距各 12×SCALE，可用 (140-24)×SCALE。
+        // 卡片文案带上了「行」和「洞」两个数字，
         // 比原来的「X 行」长，容易在窄侧栏里顶到边框，故逐关量最长的那个。
         java.awt.FontMetrics fm = panel.getFontMetrics(Theme.bold(11));
         int widest = 0;
@@ -88,8 +89,9 @@ public final class EndgameUiProbe {
             int tw = fm.stringWidth(label);
             if (tw > widest) { widest = tw; widestTxt = label; }
         }
-        check(widest <= 116, "关卡卡片文案应不超过卡片内宽 116px（最宽 \"" + widestTxt
-                + "\" = " + widest + "px）");
+        int inner = Theme.px(140 - 24);
+        check(widest <= inner, "关卡卡片文案应不超过卡片内宽 " + inner + "px（最宽 \""
+                + widestTxt + "\" = " + widest + "px）");
 
         System.out.println(failed == 0 ? "\n残局 UI 探针全部通过" : "\n失败 " + failed + " 项");
         System.exit(failed == 0 ? 0 : 1);

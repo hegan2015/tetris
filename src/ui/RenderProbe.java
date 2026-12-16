@@ -30,7 +30,7 @@ public final class RenderProbe {
 
         GamePanel panel = new GamePanel(settings, new SoundPlayer());
         // 固定尺寸，避免依赖窗口管理器
-        panel.setSize(820, 760);
+        panel.setSize(Theme.px(820), Theme.px(760));
         panel.doLayout();
 
         GameState g = panel.game();
@@ -48,7 +48,7 @@ public final class RenderProbe {
         // 让第 19 行不满，避免立刻消行导致画面变化
         b.set(9, 19, null);
 
-        BufferedImage img = new BufferedImage(820, 760, BufferedImage.TYPE_INT_RGB);
+        BufferedImage img = new BufferedImage(Theme.px(820), Theme.px(760), BufferedImage.TYPE_INT_RGB);
         Graphics2D gr = img.createGraphics();
         panel.paint(gr);
         gr.dispose();

@@ -37,14 +37,17 @@ import game.Scoring;
  */
 public final class GamePanel extends JPanel {
 
-    // ---- 布局常量 ----
-    private static final int PAD = 12;
-    private static final int SIDEBAR_W = 140;
-    private static final int GAP = 12;
+    // ---- 布局常量（基准值 × Theme.SCALE，整体等比放大）----
+    private static final int PAD = Theme.px(12);
+    private static final int SIDEBAR_W = Theme.px(140);
+    private static final int GAP = Theme.px(12);
     /** 顶部工具条由外壳的 Swing 组件提供，面板内部不再预留高度。 */
     private static final int TOPBAR_H = 0;
-    private static final int HINT_H = 32;
-    private static final int MIN_CELL = 12;
+    private static final int HINT_H = Theme.px(32);
+    private static final int MIN_CELL = Theme.px(12);
+
+    /** 局部缩放助手：把所有基准像素值换算成当前界面尺寸。 */
+    private static int s(int v) { return Theme.px(v); }
 
     /** 帧间隔：60fps。Timer 不保证精确，但重力按毫秒累加，抖动不影响游戏速度。 */
     private static final int FRAME_MS = 16;
@@ -89,7 +92,7 @@ public final class GamePanel extends JPanel {
     private int bannerLevel;
 
     // ---- 布局缓存（每次 resize 重算）----
-    private int cell = 30;
+    private int cell = Theme.px(30);
     private int boardX, boardY, boardW, boardH;
 
     /** 面板回调：游戏结束、需要重绘外壳等。 */
@@ -118,7 +121,7 @@ public final class GamePanel extends JPanel {
         applySettingsToGame();
         setBackground(Theme.BG);
         setFocusable(true);
-        setPreferredSize(new Dimension(760, 720));
+        setPreferredSize(new Dimension(Theme.px(760), Theme.px(720)));
 
         installKeyBindings();
         installMouse();
@@ -618,7 +621,9 @@ public final class GamePanel extends JPanel {
     private void drawBoard(Graphics2D g) {
         // 棋盘底
         g.setColor(Theme.BOARD_BG);
-        g.fillRoundRect(boardX - 2, boardY - 2, boardW + 4, boardH + 4, 8, 8);
+        int inset = s(2);
+        int radius = s(8);
+        g.fillRoundRect(boardX - inset, boardY - inset, boardW + inset * 2, boardH + inset * 2, radius, radius);
 
         // 网格
         g.setColor(Theme.GRID);
@@ -685,7 +690,7 @@ public final class GamePanel extends JPanel {
 
         // 棋盘边框
         g.setColor(Theme.PANEL_LINE);
-        g.drawRoundRect(boardX - 2, boardY - 2, boardW + 4, boardH + 4, 8, 8);
+        g.drawRoundRect(boardX - inset, boardY - inset, boardW + inset * 2, boardH + inset * 2, radius, radius);
     }
 
     /** 画一个方块格：圆角块 + 顶部高光 + 底部暗边 + 色盲标记点。 */
@@ -756,16 +761,16 @@ public final class GamePanel extends JPanel {
         int w = SIDEBAR_W;
 
         // Hold
-        drawCard(g, x, y, w, 92);
+        drawCard(g, x, y, w, s(92));
         g.setColor(Theme.TEXT_DIM);
         g.setFont(Theme.bold(11));
-        g.drawString("HOLD", x + 12, y + 20);
+        g.drawString("HOLD", x + s(12), y + s(20));
         PieceType held = game.heldPiece();
         if (held != null) {
-            drawMini(g, held, x + 10, y + 28, w - 20, 56, game.holdUsed() ? 0.35f : 1f);
+            drawMini(g, held, x + s(10), y + s(28), w - s(20), s(56), game.holdUsed() ? 0.35f : 1f);
         }
 
-        y += 104;
+        y += s(104);
         // 残局里改动「等级」没意义：一共才几行垃圾，远到不了每 10 行 +1 的升级阈值，
         // 整局恒显示 1。换成「关卡 N/4」，这才是玩家在残局真正关心的进度。
         // 卡片同时标出本关「几行 · 几洞」：加洞比加行更难（一行两个洞一根 I 填不满），
@@ -791,60 +796,60 @@ public final class GamePanel extends JPanel {
         int y = boardY;
         int w = SIDEBAR_W;
 
-        drawCard(g, x, y, w, 300);
+        drawCard(g, x, y, w, s(300));
         g.setColor(Theme.TEXT_DIM);
         g.setFont(Theme.bold(11));
-        g.drawString("NEXT", x + 12, y + 20);
+        g.drawString("NEXT", x + s(12), y + s(20));
 
         List<PieceType> next = game.preview();
-        int slotH = 54;
+        int slotH = s(54);
         for (int i = 0; i < next.size(); i++) {
             float alpha = i == 0 ? 1f : Math.max(0.4f, 0.8f - i * 0.12f);
-            drawMini(g, next.get(i), x + 10, y + 26 + i * slotH, w - 20, slotH - 4, alpha);
+            drawMini(g, next.get(i), x + s(10), y + s(26) + i * slotH, w - s(20), slotH - s(4), alpha);
         }
 
-        int by = y + 312;
+        int by = y + s(312);
         // B2B 状态
         if (game.scoring().backToBack()) {
-            drawCard(g, x, by, w, 44);
+            drawCard(g, x, by, w, s(44));
             g.setColor(Theme.ACCENT);
             g.setFont(Theme.bold(12));
-            g.drawString("B2B ×1.5", x + 12, by + 27);
-            by += 52;
+            g.drawString("B2B ×1.5", x + s(12), by + s(27));
+            by += s(52);
         }
         // 最近一次消除
         Scoring sc = game.scoring();
         if (sc.lastGain() > 0) {
-            drawCard(g, x, by, w, 44);
+            drawCard(g, x, by, w, s(44));
             g.setColor(Theme.TEXT);
             g.setFont(Theme.bold(12));
-            g.drawString("+" + sc.lastGain(), x + 12, by + 27);
-            by += 52;
+            g.drawString("+" + sc.lastGain(), x + s(12), by + s(27));
+            by += s(52);
         }
 
         // 统计面板：对齐商业版的数据区（PPS / 用时 / 四消率 / T-Spin）
-        drawCard(g, x, by, w, 96);
+        drawCard(g, x, by, w, s(96));
         g.setColor(Theme.TEXT_DIM);
         g.setFont(Theme.bold(11));
-        g.drawString("统计", x + 12, by + 18);
+        g.drawString("统计", x + s(12), by + s(18));
         g.setColor(Theme.TEXT);
-        g.drawString(String.format("PPS  %.2f", game.pps()), x + 12, by + 38);
-        g.drawString("用时 " + fmtTime(game.playTimeMs()), x + 12, by + 56);
+        g.drawString(String.format("PPS  %.2f", game.pps()), x + s(12), by + s(38));
+        g.drawString("用时 " + fmtTime(game.playTimeMs()), x + s(12), by + s(56));
         g.drawString("四消 " + game.tetrisCount() + "  T " + game.tspinCount(),
-                x + 12, by + 74);
-        g.drawString("方块 " + game.pieceCount(), x + 12, by + 92);
-        by += 104;
+                x + s(12), by + s(74));
+        g.drawString("方块 " + game.pieceCount(), x + s(12), by + s(92));
+        by += s(104);
 
         // 垃圾行倒计时（仅在开启挑战时出现）
         if (game.garbageEnabled() && game.garbageIntervalMs() > 0) {
             long ms = game.msToNextGarbage();
-            drawCard(g, x, by, w, 44);
+            drawCard(g, x, by, w, s(44));
             g.setColor(Theme.GARBAGE);
             g.setFont(Theme.bold(12));
             String cd = game.garbageLinesRisen() > 0
                     ? "垃圾 " + ((ms + 999) / 1000) + "s · 已升 " + game.garbageLinesRisen()
                     : "垃圾 " + ((ms + 999) / 1000) + "s";
-            g.drawString(cd, x + 12, by + 27);
+            g.drawString(cd, x + s(12), by + s(27));
         }
     }
 
@@ -855,21 +860,22 @@ public final class GamePanel extends JPanel {
     }
 
     private int drawStatCard(Graphics2D g, int x, int y, int w, String label, String value) {
-        drawCard(g, x, y, w, 62);
+        drawCard(g, x, y, w, s(62));
         g.setColor(Theme.TEXT_DIM);
         g.setFont(Theme.bold(11));
-        g.drawString(label, x + 12, y + 20);
+        g.drawString(label, x + s(12), y + s(20));
         g.setColor(Theme.TEXT);
         g.setFont(Theme.bold(22));
-        g.drawString(value, x + 12, y + 48);
-        return y + 70;
+        g.drawString(value, x + s(12), y + s(48));
+        return y + s(70);
     }
 
     private void drawCard(Graphics2D g, int x, int y, int w, int h) {
+        int r = s(10);
         g.setColor(Theme.PANEL);
-        g.fillRoundRect(x, y, w, h, 10, 10);
+        g.fillRoundRect(x, y, w, h, r, r);
         g.setColor(Theme.PANEL_LINE);
-        g.drawRoundRect(x, y, w, h, 10, 10);
+        g.drawRoundRect(x, y, w, h, r, r);
     }
 
     /** 把方块画进一个矩形区域，自动居中、等比缩放。 */
@@ -881,7 +887,7 @@ public final class GamePanel extends JPanel {
             minY = Math.min(minY, c[1]); maxY = Math.max(maxY, c[1]);
         }
         int cw = maxX - minX + 1, ch = maxY - minY + 1;
-        int size = Math.max(6, Math.min((w - 8) / cw, (h - 8) / ch));
+        int size = Math.max(s(6), Math.min((w - s(8)) / cw, (h - s(8)) / ch));
         int sx = ox + (w - cw * size) / 2;
         int sy = oy + (h - ch * size) / 2;
         for (int[] c : cells) {
@@ -902,9 +908,9 @@ public final class GamePanel extends JPanel {
         int cx = boardX + boardW / 2;
         int cy = boardY + boardH / 2;
         g.setColor(new Color(0f, 0f, 0f, 0.55f * k));
-        g.fillRoundRect(cx - tw / 2 - 18, cy - 30, tw + 36, 46, 12, 12);
+        g.fillRoundRect(cx - tw / 2 - s(18), cy - s(30), tw + s(36), s(46), s(12), s(12));
         g.setColor(withAlpha(Theme.ACCENT, k));
-        g.drawString(txt, cx - tw / 2, cy + 2);
+        g.drawString(txt, cx - tw / 2, cy + s(2));
     }
 
     /**
@@ -933,9 +939,9 @@ public final class GamePanel extends JPanel {
         int cx = boardX + boardW / 2;
         int cy = boardY + boardH / 2;
         g.setColor(new Color(0f, 0f, 0f, 0.62f * k));
-        g.fillRoundRect(cx - tw / 2 - 22, cy - 34, tw + 44, 52, 12, 12);
+        g.fillRoundRect(cx - tw / 2 - s(22), cy - s(34), tw + s(44), s(52), s(12), s(12));
         g.setColor(withAlpha(Theme.ACCENT, k));
-        g.drawString(txt, cx - tw / 2, cy + 2);
+        g.drawString(txt, cx - tw / 2, cy + s(2));
     }
 
     private void drawHintBar(Graphics2D g) {
@@ -949,7 +955,7 @@ public final class GamePanel extends JPanel {
         g.setColor(Theme.TEXT_DIM);
         g.setFont(Theme.plain(12));
         int w = g.getFontMetrics().stringWidth(hint);
-        g.drawString(hint, (getWidth() - w) / 2, y + 21);
+        g.drawString(hint, (getWidth() - w) / 2, y + s(21));
     }
 
     private void drawOverlayIfNeeded(Graphics2D g) {
@@ -1018,17 +1024,17 @@ public final class GamePanel extends JPanel {
         g.setFont(Theme.bold(34));
         g.setColor(Theme.TEXT);
         int tw = g.getFontMetrics().stringWidth(title);
-        g.drawString(title, cx - tw / 2, cy - 40);
+        g.drawString(title, cx - tw / 2, cy - s(40));
 
         g.setFont(Theme.plain(14));
         g.setColor(Theme.TEXT_DIM);
         int sw = g.getFontMetrics().stringWidth(sub);
-        g.drawString(sub, cx - sw / 2, cy - 6);
+        g.drawString(sub, cx - sw / 2, cy - s(6));
 
         g.setFont(Theme.bold(14));
         g.setColor(Theme.ACCENT);
         int aw = g.getFontMetrics().stringWidth(action);
-        g.drawString(action, cx - aw / 2, cy + 42);
+        g.drawString(action, cx - aw / 2, cy + s(42));
 
         if (p == GameState.Phase.OVER) {
             int best = settings.loadHighScore();
@@ -1036,7 +1042,7 @@ public final class GamePanel extends JPanel {
             g.setColor(Theme.TEXT_DIM);
             String bs = "最高分 " + best;
             int bsw = g.getFontMetrics().stringWidth(bs);
-            g.drawString(bs, cx - bsw / 2, cy + 74);
+            g.drawString(bs, cx - bsw / 2, cy + s(74));
         }
     }
 

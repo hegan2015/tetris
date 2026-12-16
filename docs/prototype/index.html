@@ -31,12 +31,12 @@
 
   /* 顶部工具条 */
   #topbar {
-    height: 48px;
-    flex: 0 0 48px;
+    height: 72px;
+    flex: 0 0 72px;
     display: flex;
     align-items: center;
-    gap: 8px;
-    padding: 0 14px;
+    gap: 12px;
+    padding: 0 22px;
     background: var(--panel);
     border-bottom: 1px solid var(--panel-border);
   }
@@ -44,9 +44,9 @@
     background: #262b36;
     color: var(--text);
     border: 1px solid var(--panel-border);
-    border-radius: 6px;
-    padding: 6px 14px;
-    font-size: 13px;
+    border-radius: 10px;
+    padding: 10px 22px;
+    font-size: 19px;
     cursor: pointer;
   }
   .btn:hover { background: #313744; }
@@ -54,46 +54,46 @@
   #scoreBox {
     margin-left: auto;
     font-variant-numeric: tabular-nums;
-    font-size: 15px;
-    letter-spacing: 0.3px;
+    font-size: 23px;
+    letter-spacing: 0.5px;
   }
-  #scoreBox .label { color: var(--dim); font-size: 12px; margin-right: 6px; }
+  #scoreBox .label { color: var(--dim); font-size: 18px; margin-right: 10px; }
 
   /* 主区域三栏 */
   #main {
     flex: 1;
     display: flex;
     min-height: 0;
-    padding: 12px;
-    gap: 12px;
+    padding: 18px;
+    gap: 18px;
     justify-content: center;
   }
   .side {
-    flex: 0 0 140px;
+    flex: 0 0 210px;
     display: flex;
     flex-direction: column;
-    gap: 12px;
+    gap: 18px;
   }
   .card {
     background: var(--panel);
     border: 1px solid var(--panel-border);
-    border-radius: 8px;
-    padding: 10px;
+    border-radius: 12px;
+    padding: 16px;
   }
   .card h3 {
-    font-size: 10px;
+    font-size: 16px;
     font-weight: 600;
-    letter-spacing: 1.5px;
+    letter-spacing: 2.4px;
     color: var(--dim);
-    margin-bottom: 8px;
+    margin-bottom: 12px;
     text-transform: uppercase;
   }
   .card .value {
-    font-size: 26px;
+    font-size: 40px;
     font-weight: 700;
     font-variant-numeric: tabular-nums;
   }
-  .card .value.small { font-size: 18px; }
+  .card .value.small { font-size: 28px; }
   #boardWrap {
     flex: 0 0 auto;
     display: flex;
@@ -102,20 +102,20 @@
   }
   #board {
     display: block;
-    border-radius: 6px;
-    box-shadow: 0 0 0 1px var(--panel-border), 0 12px 40px rgba(0,0,0,0.5);
+    border-radius: 10px;
+    box-shadow: 0 0 0 1px var(--panel-border), 0 14px 48px rgba(0,0,0,0.5);
     background: #0d0f14;
   }
 
   /* 底部提示 */
   #hint {
-    height: 32px;
-    flex: 0 0 32px;
+    height: 48px;
+    flex: 0 0 48px;
     display: flex;
     align-items: center;
     justify-content: center;
-    gap: 18px;
-    font-size: 12px;
+    gap: 28px;
+    font-size: 18px;
     color: var(--dim);
     background: var(--panel);
     border-top: 1px solid var(--panel-border);
@@ -137,23 +137,23 @@
   .dialog {
     background: var(--panel);
     border: 1px solid var(--panel-border);
-    border-radius: 12px;
-    padding: 28px 36px;
-    min-width: 300px;
+    border-radius: 18px;
+    padding: 42px 54px;
+    min-width: 450px;
     text-align: center;
   }
-  .dialog h2 { font-size: 22px; margin-bottom: 6px; }
-  .dialog .sub { color: var(--dim); font-size: 12px; margin-bottom: 20px; }
+  .dialog h2 { font-size: 34px; margin-bottom: 10px; }
+  .dialog .sub { color: var(--dim); font-size: 18px; margin-bottom: 30px; }
   .dialog .row {
     display: flex;
     justify-content: space-between;
-    padding: 7px 0;
-    font-size: 14px;
+    padding: 11px 0;
+    font-size: 22px;
     border-bottom: 1px solid #232833;
   }
   .dialog .row span:last-child { font-variant-numeric: tabular-nums; }
-  .dialog .actions { margin-top: 22px; display: flex; gap: 10px; justify-content: center; }
-  .newrecord { color: #ffd166; font-weight: 700; margin-top: 14px; font-size: 14px; }
+  .dialog .actions { margin-top: 34px; display: flex; gap: 16px; justify-content: center; }
+  .newrecord { color: #ffd166; font-weight: 700; margin-top: 22px; font-size: 22px; }
 </style>
 </head>
 <body>
@@ -170,7 +170,7 @@
     <div class="side">
       <div class="card">
         <h3>Hold</h3>
-        <canvas id="hold" width="120" height="80"></canvas>
+        <canvas id="hold" width="180" height="120"></canvas>
       </div>
       <div class="card">
         <h3>等级</h3>
@@ -187,14 +187,14 @@
     </div>
 
     <div id="boardWrap">
-      <canvas id="board" width="300" height="600"></canvas>
+      <canvas id="board" width="450" height="900"></canvas>
     </div>
 
     <!-- 右栏：NEXT + 状态 -->
     <div class="side">
       <div class="card">
         <h3>Next</h3>
-        <canvas id="next" width="120" height="260"></canvas>
+        <canvas id="next" width="180" height="390"></canvas>
       </div>
       <div class="card">
         <h3>状态</h3>
@@ -546,13 +546,13 @@ const hctx = holdCanvas.getContext('2d');
 const nextCanvas = document.getElementById('next');
 const nctx = nextCanvas.getContext('2d');
 
-let CELL = 30;
+let CELL = 45;
 function resize() {
   // 等比：格子正方形，取可用空间的 min
   const main = document.getElementById('main');
-  const availH = main.clientHeight - 24;
-  const availW = window.innerWidth - 140 * 2 - 12 * 4 - 40;
-  CELL = Math.max(12, Math.floor(Math.min(availW / COLS, availH / ROWS)));
+  const availH = main.clientHeight - 36;
+  const availW = window.innerWidth - 210 * 2 - 18 * 4 - 60;
+  CELL = Math.max(18, Math.floor(Math.min(availW / COLS, availH / ROWS)));
   boardCanvas.width = COLS * CELL;
   boardCanvas.height = ROWS * CELL;
   draw();
@@ -697,7 +697,7 @@ function drawMini(ctx, type, ox, oy, w, h) {
     minY = Math.min(minY, y); maxY = Math.max(maxY, y);
   }
   const cw = maxX - minX + 1, ch = maxY - minY + 1;
-  const cell = Math.min((w - 16) / cw, (h - 16) / ch);
+  const cell = Math.min((w - 24) / cw, (h - 24) / ch);
   const sx = ox + (w - cw * cell) / 2, sy = oy + (h - ch * cell) / 2;
   for (const [x, y] of cells) {
     drawCell(ctx, sx + (x - minX) * cell, sy + (y - minY) * cell, cell, type);

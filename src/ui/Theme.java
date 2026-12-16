@@ -52,6 +52,19 @@ public final class Theme {
         PIPS.put(PieceType.L, 2);
     }
 
+    /**
+     * 全局界面缩放系数。
+     *
+     * <p>整体面板、窗口、设置弹窗与 HTML 原型统一按此系数等比放大，
+     * 需要调整整体尺寸时只改这一处。
+     */
+    public static final double SCALE = 1.5;
+
+    /** 按全局缩放系数换算像素尺寸，四舍五入到整数像素。 */
+    public static int px(double base) {
+        return (int) Math.round(base * SCALE);
+    }
+
     private Theme() {}
 
     public static Color color(PieceType t) {
@@ -84,8 +97,9 @@ public final class Theme {
         return Font.SANS_SERIF;
     }
 
+    /** 字号随 {@link #SCALE} 一起放大，保证文字与控件/面板同比例。 */
     public static Font font(int style, float size) {
-        return new Font(FAMILY, style, Math.round(size));
+        return new Font(FAMILY, style, (int) Math.round(size * SCALE));
     }
 
     public static Font bold(float size) { return font(Font.BOLD, size); }

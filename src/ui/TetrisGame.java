@@ -92,8 +92,8 @@ public final class TetrisGame {
         frame.setIconImages(AppIcon.createAll());
 
         // 最小尺寸按"棋盘 20 行 × 每格 18px + 两侧栏 + 边距"估算，低于此不可玩
-        frame.setMinimumSize(new Dimension(660, 720));
-        frame.setSize(820, 800);
+        frame.setMinimumSize(new Dimension(Theme.px(660), Theme.px(720)));
+        frame.setSize(Theme.px(820), Theme.px(800));
         frame.setLocationRelativeTo(null);
         frame.setVisible(true);
 
@@ -117,18 +117,20 @@ public final class TetrisGame {
         bar.setBackground(Theme.PANEL);
         bar.setBorder(BorderFactory.createCompoundBorder(
                 BorderFactory.createMatteBorder(0, 0, 1, 0, Theme.PANEL_LINE),
-                BorderFactory.createEmptyBorder(7, 10, 7, 10)));
+                BorderFactory.createEmptyBorder(
+                        Theme.px(7), Theme.px(10), Theme.px(7), Theme.px(10))));
 
-        JPanel left = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 0));
+        JPanel left = new JPanel(new FlowLayout(FlowLayout.LEFT, Theme.px(8), 0));
         left.setOpaque(false);
 
         JLabel title = new JLabel("俄罗斯方块");
         title.setFont(Theme.bold(15));
         left.add(title);
-        left.add(javax.swing.Box.createHorizontalStrut(6));
+        left.add(javax.swing.Box.createHorizontalStrut(Theme.px(6)));
 
         modeBox = new JComboBox<>(GameMode.values());
         modeBox.setSelectedItem(panel.mode());
+        modeBox.setFont(Theme.plain(13));
         // 工具栏控件一律不抢键盘焦点：否则焦点停在下拉框/按钮上时，
         // SPACE 会被 JButton(WHEN_FOCUSED) / JComboBox 先吃掉，硬降失效。
         modeBox.setFocusable(false);
@@ -143,6 +145,7 @@ public final class TetrisGame {
         left.add(modeBox);
 
         pauseButton = new JButton("开始");
+        pauseButton.setFont(Theme.plain(13));
         pauseButton.setFocusable(false);
         pauseButton.addActionListener(e -> {
             // READY/OVER 下这个按钮是"开始"，其余状态才是暂停/继续
@@ -156,6 +159,7 @@ public final class TetrisGame {
         });
 
         JButton restart = new JButton("重开");
+        restart.setFont(Theme.plain(13));
         restart.setFocusable(false);
         restart.addActionListener(e -> {
             panel.startGame();
@@ -163,6 +167,7 @@ public final class TetrisGame {
         });
 
         JButton settingsButton = new JButton("设置");
+        settingsButton.setFont(Theme.plain(13));
         settingsButton.setFocusable(false);
         settingsButton.addActionListener(e -> {
             new SettingsPanel(frame, settings, () -> {
@@ -176,6 +181,7 @@ public final class TetrisGame {
         });
 
         muteButton = new JButton();
+        muteButton.setFont(Theme.plain(13));
         muteButton.setFocusable(false);
         muteButton.addActionListener(e -> {
             settings.sound = !settings.sound;
@@ -191,7 +197,7 @@ public final class TetrisGame {
         left.add(settingsButton);
         left.add(muteButton);
 
-        JPanel right = new JPanel(new FlowLayout(FlowLayout.RIGHT, 12, 0));
+        JPanel right = new JPanel(new FlowLayout(FlowLayout.RIGHT, Theme.px(12), 0));
         right.setOpaque(false);
         scoreLabel = new JLabel();
         scoreLabel.setFont(Theme.bold(14));
