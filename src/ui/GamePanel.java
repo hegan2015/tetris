@@ -82,6 +82,14 @@ public final class GamePanel extends JPanel {
      * 注意只抑制 LOCK：硬降若带消行，消行音必须照常播。
      */
     private boolean lockSfxConsumedByHardDrop;
+    /**
+     * 硬降键当前是否处于"按住未松"状态。
+     *
+     * <p>系统按键自动重复会持续产生 KEY_PRESSED，{@code pressed SPACE} 的绑定
+     * 每重复一次就触发一次硬降，按住空格会连续把方块一块块砸下去。
+     * 用这个标记把硬降锁成"按一下掉一个"，直到收到 released 才复位。
+     */
+    private boolean hardDropHeld;
     private int lastSeenLevel = 1;
     private int lastSeenScore;
     private int lastSeenLines;
@@ -172,6 +180,7 @@ public final class GamePanel extends JPanel {
 
     public void startGame() {
         game.start(mode);
+        hardDropHeld = false;
         recordSaved = false;
         lastSeenLockCount = 0;
         lastSeenLevel = game.scoring().level();
@@ -434,7 +443,9 @@ public final class GamePanel extends JPanel {
         bindPress(im, am, KeyBindings.Action.ROTATE_CW,  "rotCW",  () -> doRotate(true));
         bindPress(im, am, KeyBindings.Action.ROTATE_CCW, "rotCCW", () -> doRotate(false));
         bindPress(im, am, KeyBindings.Action.ROTATE_180, "rot180", this::doRotate180);
-        bindPress(im, am, KeyBindings.Action.HARD_DROP,  "hardDrop", this::doHardDrop);
+        // 硬降按"按下/松开"成对绑定：按住不放只触发一次（见 hardDropHeld 注释）
+        bindPressRelease(im, am, KeyBindings.Action.HARD_DROP, "hardDrop",
+                this::onHardDropPressed, () -> hardDropHeld = false);
         bindPress(im, am, KeyBindings.Action.HOLD,       "hold",    this::doHold);
 
         bindPress(im, am, KeyBindings.Action.PAUSE, "pause", this::togglePause);
@@ -527,6 +538,13 @@ public final class GamePanel extends JPanel {
         if (game.phase() != GameState.Phase.RUNNING) return;
         if (game.rotate180()) sound.play(Sfx.ROTATE);
         repaint();
+    }
+
+    /** 硬降键按下：同一段按住周期里只响应第一次，自动重复的后续 pressed 全部忽略。 */
+    private void onHardDropPressed() {
+        if (hardDropHeld) return;
+        hardDropHeld = true;
+        doHardDrop();
     }
 
     private void doHardDrop() {

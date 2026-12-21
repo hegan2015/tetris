@@ -574,6 +574,17 @@ public final class UiSelfTest {
         check("硬降后棋盘应多 4 格（" + filledBefore + " → " + countFilled(g.board()) + "）",
                 countFilled(g.board()) == filledBefore + 4);
 
+        // 按住空格不放：系统自动重复会再发 pressed，必须被忽略（只掉一块）
+        press(panel, "pressed SPACE");
+        check("按住空格不放不应连续硬降（" + (locksBefore + 1) + " → " + g.lockCount() + "）",
+                g.lockCount() == locksBefore + 1);
+        // 松开后再按，应能再次硬降
+        press(panel, "released SPACE");
+        press(panel, "pressed SPACE");
+        check("松开空格后再按应能再次硬降（" + (locksBefore + 1) + " → " + g.lockCount() + "）",
+                g.lockCount() == locksBefore + 2);
+        press(panel, "released SPACE");
+
         // 旋转：O 块四向同形，其余应改变朝向
         Piece r0 = g.current();
         press(panel, "pressed UP");
