@@ -100,8 +100,12 @@ case "$MODE" in
   run)
     compile
     echo "启动 ..."
+    # -Xdock:icon / -Xdock:name：macOS 下直接从命令行跑 java 时，Dock 默认显示
+    # Java 的 Duke 图标；显式指定后才会显示游戏自己的图标与名字。
     exec java -cp "$CP" \
          ${JAVA_ARGS[@]+"${JAVA_ARGS[@]}"} \
+         -Xdock:icon="$APP_DIR/assets/tetris-icon.png" \
+         -Xdock:name="俄罗斯方块" \
          -Dtetris.home="$APP_DIR" \
          ui.TetrisGame
     ;;
