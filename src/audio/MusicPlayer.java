@@ -70,15 +70,27 @@ public final class MusicPlayer {
         worker.start();
     }
 
+    /** 空闲等待用的监视器：暂停/静音/关曲时泵线程在 lock.wait() 上休眠，不再 20ms 轮询。 */
+    private final Object lock = new Object();
+
     private void pump() {
         int pos = 0;
         while (running) {
-            short[] cur = pcm;
-            if (!playing || muted || cur == null || cur.length == 0 || line == null) {
-                sleepQuietly(20);
-                pos = 0;          // 停下来就回到开头，下次从曲子起始播
-                continue;
+            short[] cur;
+            synchronized (lock) {
+                while (running && (!playing || muted || pcm == null
+                        || pcm.length == 0 || line == null)) {
+                    pos = 0;          // 停下来就回到开头，下次从曲子起始播
+                    try {
+                        lock.wait();
+                    } catch (InterruptedException e) {
+                        Thread.currentThread().interrupt();
+                        return;
+                    }
+                }
+                cur = pcm;
             }
+            if (!running || cur == null) continue;
             if (pos >= cur.length) pos = 0;   // 循环回绕
 
             int n = Math.min(CHUNK_SAMPLES, cur.length - pos);
@@ -93,11 +105,10 @@ public final class MusicPlayer {
         }
     }
 
-    private static void sleepQuietly(long ms) {
-        try {
-            Thread.sleep(ms);
-        } catch (InterruptedException e) {
-            Thread.currentThread().interrupt();
+    /** 唤醒泵线程：播放状态/曲目/静音变化后调用，对应上面 wait() 的退出条件。 */
+    private void wake() {
+        synchronized (lock) {
+            lock.notifyAll();
         }
     }
 
@@ -115,6 +126,7 @@ public final class MusicPlayer {
         trackId = id;
         pcm = playing ? AudioLoader.loadMusic(id) : null;
         if (line != null) line.flush();
+        wake();
     }
 
     /** 开始/继续播放。未加载曲目时先加载默认曲。 */
@@ -124,11 +136,13 @@ public final class MusicPlayer {
                     trackId != null ? trackId : AudioLoader.DEFAULT_TRACK);
         }
         playing = true;
+        wake();
     }
 
     /** 暂停。保留播放位置由 pump 里的 pos=0 决定：下次从头开始（循环曲目，差别不大）。 */
     public void pause() {
         playing = false;
+        wake();
         if (line != null) {
             try {
                 line.flush();
@@ -152,6 +166,7 @@ public final class MusicPlayer {
 
     public void setMuted(boolean m) {
         muted = m;
+        wake();
     }
 
     public boolean muted() {
@@ -167,6 +182,7 @@ public final class MusicPlayer {
     public void shutdown() {
         playing = false;
         running = false;
+        wake();
         if (worker != null) worker.interrupt();
         if (line != null) {
             try {

@@ -156,7 +156,7 @@ public final class GamePanel extends JPanel {
         game.setGarbageEnabled(settings.garbage);
         game.setGarbageIntervalMs(settings.garbageIntervalMs);
         sound.setVolume(settings.volume);
-        sound.setMuted(!settings.sound);
+        sound.setMuted(!settings.sound || externalMute);
         applyMusicSettings();
         reinstallKeyBindings();
     }
@@ -165,8 +165,19 @@ public final class GamePanel extends JPanel {
     private void applyMusicSettings() {
         if (music == null) return;
         music.setVolume(settings.volume);
-        music.setMuted(!settings.music);
+        music.setMuted(!settings.music || externalMute);
         music.setTrack(settings.musicTrackOrDefault());
+    }
+
+    /**
+     * run.sh --mute 的启动静音：只对本次会话生效力，不改写玩家存档里的开关。
+     */
+    private boolean externalMute;
+
+    /** 强制静音（--mute）；与设置里的 sound/music 开关叠加生效。 */
+    public void setExternalMute(boolean m) {
+        externalMute = m;
+        applySettingsToGame();
     }
 
     // ================================================================ 生命周期
@@ -206,6 +217,14 @@ public final class GamePanel extends JPanel {
         if (music == null) return;
         applyMusicSettings();
         music.play();
+    }
+
+    /**
+     * 窗口失去焦点时调用：对局中自动暂停，避免切到别的应用后还在跑。
+     * 已经是 PAUSED/READY/OVER 时不动（不能用 togglePause，否则会反向恢复）。
+     */
+    public void pauseIfRunning() {
+        if (game.phase() == GameState.Phase.RUNNING) togglePause();
     }
 
     public void togglePause() {
@@ -374,7 +393,7 @@ public final class GamePanel extends JPanel {
             // 达成目标（Sprint 消满 / Ultra 到点）是胜利，不能播和顶死一样的下行丧气音
             sound.play(game.won() ? Sfx.WIN : Sfx.GAME_OVER);
             stopMusic();
-            boolean record = settings.saveHighScoreIfBetter(s.score());
+            boolean record = settings.saveHighScoreIfBetter(game.mode(), s.score());
             if (listener != null) listener.onGameOver(s.score(), record);
             firePhaseChanged();
         }
@@ -469,16 +488,16 @@ public final class GamePanel extends JPanel {
             repaint();
         });
 
-        // 模式切换：固定快捷键，不进可重映射表（它们不属于"操作手感"）。
-        // 主键盘数字与小键盘数字都绑：只绑主键盘时，习惯右手小键盘的玩家按了没反应。
-        bind(im, am, "pressed 1", "modeMarathon", () -> selectMode(GameMode.MARATHON));
-        bind(im, am, "pressed 2", "modeSprint",   () -> selectMode(GameMode.SPRINT));
-        bind(im, am, "pressed 3", "modeUltra",    () -> selectMode(GameMode.ULTRA));
-        bind(im, am, "pressed 4", "modeEndgame",  () -> selectMode(GameMode.ENDGAME));
-        bind(im, am, "pressed NUMPAD1", "modeMarathonPad", () -> selectMode(GameMode.MARATHON));
-        bind(im, am, "pressed NUMPAD2", "modeSprintPad",   () -> selectMode(GameMode.SPRINT));
-        bind(im, am, "pressed NUMPAD3", "modeUltraPad",    () -> selectMode(GameMode.ULTRA));
-        bind(im, am, "pressed NUMPAD4", "modeEndgamePad",  () -> selectMode(GameMode.ENDGAME));
+        // 模式切换：默认主键盘数字 + 小键盘数字（只绑主键盘时习惯右手小键盘的玩家按了没反应），
+        // 现在与其它操作一样可在设置面板里重绑。
+        bindPress(im, am, KeyBindings.Action.MODE_MARATHON, "modeMarathon",
+                () -> selectMode(GameMode.MARATHON));
+        bindPress(im, am, KeyBindings.Action.MODE_SPRINT, "modeSprint",
+                () -> selectMode(GameMode.SPRINT));
+        bindPress(im, am, KeyBindings.Action.MODE_ULTRA, "modeUltra",
+                () -> selectMode(GameMode.ULTRA));
+        bindPress(im, am, KeyBindings.Action.MODE_ENDGAME, "modeEndgame",
+                () -> selectMode(GameMode.ENDGAME));
     }
 
     /**
@@ -1055,7 +1074,7 @@ public final class GamePanel extends JPanel {
         g.drawString(action, cx - aw / 2, cy + s(42));
 
         if (p == GameState.Phase.OVER) {
-            int best = settings.loadHighScore();
+            int best = settings.loadHighScore(game.mode());
             g.setFont(Theme.plain(13));
             g.setColor(Theme.TEXT_DIM);
             String bs = "最高分 " + best;

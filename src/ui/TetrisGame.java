@@ -57,6 +57,10 @@ public final class TetrisGame {
         installLookAndFeel();
 
         panel = new GamePanel(settings, sound, music);
+        if (Boolean.getBoolean("tetris.mute")) {
+            // run.sh --mute：启动即静音，不写入玩家存档
+            panel.setExternalMute(true);
+        }
         panel.setListener(new GamePanel.Listener() {
             @Override
             public void onGameOver(int score, boolean newRecord) {
@@ -81,6 +85,14 @@ public final class TetrisGame {
             @Override
             public void windowClosing(WindowEvent e) {
                 shutdown();
+            }
+        });
+        // 失焦自动暂停：切到别的应用时方块不该继续下落
+        frame.addWindowFocusListener(new WindowAdapter() {
+            @Override
+            public void windowLostFocus(WindowEvent e) {
+                if (panel != null) panel.pauseIfRunning();
+                refreshChrome();
             }
         });
 

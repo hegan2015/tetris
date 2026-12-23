@@ -5,6 +5,7 @@
 #   ./run.sh            编译并启动游戏
 #   ./run.sh --test     只跑无头自测（内核规则 + UI 版面，不开窗口）
 #   ./run.sh --build    只编译
+#   ./run.sh --package  编译并打包到 dist/（等价 ./package.sh）
 #   ./run.sh --mute     启动时静音
 #   ./run.sh --help
 #
@@ -27,8 +28,9 @@ while [[ $# -gt 0 ]]; do
   case "$1" in
     --test)  MODE="test"; shift ;;
     --build) MODE="build"; shift ;;
+    --package) MODE="package"; shift ;;
     --mute)  JAVA_ARGS+=("-Dtetris.mute=true"); shift ;;
-    -h|--help) sed -n '2,12p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+    -h|--help) sed -n '2,13p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
     *) echo "未知参数: $1（试试 --help）" >&2; exit 1 ;;
   esac
 done
@@ -108,5 +110,10 @@ case "$MODE" in
          -Xdock:name="俄罗斯方块" \
          -Dtetris.home="$APP_DIR" \
          ui.TetrisGame
+    ;;
+
+  package)
+    # 复用 package.sh，保持单一路径
+    exec bash "$APP_DIR/package.sh"
     ;;
 esac

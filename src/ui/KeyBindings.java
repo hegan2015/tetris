@@ -29,7 +29,11 @@ public final class KeyBindings {
         HOLD       ("暂存",   "C", "SHIFT"),
         PAUSE      ("暂停",   "ESCAPE", "P"),
         RESTART    ("重开",   "ENTER"),
-        MUTE       ("静音",   "M");
+        MUTE       ("静音",   "M"),
+        MODE_MARATHON ("模式·马拉松", "1", "NUMPAD1"),
+        MODE_SPRINT   ("模式·冲刺",   "2", "NUMPAD2"),
+        MODE_ULTRA    ("模式·限时",   "3", "NUMPAD3"),
+        MODE_ENDGAME  ("模式·残局",   "4", "NUMPAD4");
 
         private final String label;
         private final String[] defaults;

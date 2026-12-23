@@ -22,6 +22,8 @@ import java.util.Map;
 public final class Settings {
 
     private static final String HIGHSCORE_FILE = ".highscore";
+    /** 按模式分开的最高分（每行 MODE=score）。旧 .highscore 只作为马拉松的兼容回退。 */
+    private static final String HIGHSCORES_FILE = ".highscores";
     private static final String SETTINGS_FILE = ".settings";
 
     // ---- 可配置项（默认值即需求文档 §6 的推荐值）----
@@ -172,24 +174,77 @@ public final class Settings {
 
     // ================================================================ 最高分
 
+    /** 马拉松模式的最高分（等价于 {@code loadHighScore(GameMode.MARATHON)}）。 */
     public int loadHighScore() {
+        return loadHighScore(game.GameMode.MARATHON);
+    }
+
+    /**
+     * 某个模式的最高分。
+     *
+     * <p>旧版本只有一个 {@code .highscore} 文件、四个模式共用：跑分模式和限时
+     * 模式的成绩会互相覆盖，玩家也看不出自己残局打到哪一关。现在按模式分开存
+     * {@code .highscores}；旧文件仅作为马拉松的回退，老玩家成绩不丢。
+     */
+    public int loadHighScore(game.GameMode m) {
+        game.GameMode mode = m == null ? game.GameMode.MARATHON : m;
+        Integer v = readHighScores().get(mode.name());
+        if (v != null) return v;
+        if (mode == game.GameMode.MARATHON) return readLegacyHighScore();
+        return 0;
+    }
+
+    /** @return 是否新纪录（马拉松模式） */
+    public boolean saveHighScoreIfBetter(int score) {
+        return saveHighScoreIfBetter(game.GameMode.MARATHON, score);
+    }
+
+    /** 按模式比较并写入最高分。@return 是否新纪录 */
+    public boolean saveHighScoreIfBetter(game.GameMode m, int score) {
+        game.GameMode mode = m == null ? game.GameMode.MARATHON : m;
+        java.util.Map<String, Integer> all = readHighScores();
+        int best = all.getOrDefault(mode.name(),
+                mode == game.GameMode.MARATHON ? readLegacyHighScore() : 0);
+        if (score <= best) return false;
+        all.put(mode.name(), score);
+        StringBuilder sb = new StringBuilder();
+        for (game.GameMode g : game.GameMode.values()) {
+            Integer v = all.get(g.name());
+            if (v != null) sb.append(g.name()).append('=').append(v).append('\n');
+        }
+        writeAtomically(home.resolve(HIGHSCORES_FILE), sb.toString());
+        return true;
+    }
+
+    private int readLegacyHighScore() {
         Path f = home.resolve(HIGHSCORE_FILE);
         if (!Files.isReadable(f)) return 0;
         try {
-            String s = Files.readString(f, StandardCharsets.UTF_8).trim();
-            int v = Integer.parseInt(s);
-            return Math.max(0, v);
+            return Math.max(0, Integer.parseInt(Files.readString(f, StandardCharsets.UTF_8).trim()));
         } catch (IOException | NumberFormatException e) {
             return 0;   // 损坏就当没有，不崩
         }
     }
 
-    /** @return 是否新纪录 */
-    public boolean saveHighScoreIfBetter(int score) {
-        int best = loadHighScore();
-        if (score <= best) return false;
-        writeAtomically(home.resolve(HIGHSCORE_FILE), Integer.toString(score) + "\n");
-        return true;
+    private java.util.Map<String, Integer> readHighScores() {
+        java.util.Map<String, Integer> out = new java.util.LinkedHashMap<>();
+        Path f = home.resolve(HIGHSCORES_FILE);
+        if (!Files.isReadable(f)) return out;
+        try {
+            for (String line : Files.readString(f, StandardCharsets.UTF_8).split("\n")) {
+                int eq = line.indexOf('=');
+                if (eq <= 0) continue;
+                try {
+                    out.put(line.substring(0, eq).trim(),
+                            Math.max(0, Integer.parseInt(line.substring(eq + 1).trim())));
+                } catch (NumberFormatException ignored) {
+                    // 单行损坏只跳过该行，不拖垮整个文件
+                }
+            }
+        } catch (IOException e) {
+            // 读不到就当没有，不崩
+        }
+        return out;
     }
 
     // ================================================================ 原子写

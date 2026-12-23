@@ -132,30 +132,40 @@ public final class UiSelfTest {
             check("左移出厂应含 LEFT", s1.keys(KeyBindings.Action.LEFT).contains("LEFT"));
             check("左移出厂应含 A", s1.keys(KeyBindings.Action.LEFT).contains("A"));
 
-            s1.setPrimaryKey(KeyBindings.Action.LEFT, "NUMPAD4");
+            // 选 NUMPAD9 而不是 NUMPAD4：NUMPAD4 现在是「模式·残局」的出厂键，
+            // 用它做改键用例会天然撞上出厂键位的冲突检测。
+            s1.setPrimaryKey(KeyBindings.Action.LEFT, "NUMPAD9");
             s1.save();
 
             Settings s2 = new Settings();
             s2.load();
             java.util.List<String> left = s2.keys(KeyBindings.Action.LEFT);
-            check("改键后应只剩 NUMPAD4（实际 " + left + "）",
-                    left.size() == 1 && left.get(0).equals("NUMPAD4"));
+            check("改键后应只剩 NUMPAD9（实际 " + left + "）",
+                    left.size() == 1 && left.get(0).equals("NUMPAD9"));
 
             // 未被改动的动作仍应是出厂键位
             check("右移应保持出厂 RIGHT",
                     s2.keys(KeyBindings.Action.RIGHT).contains("RIGHT"));
 
-            // 冲突检测：NUMPAD4 已被 LEFT 占用
-            check("应能检出 NUMPAD4 被 LEFT 占用",
-                    s2.actionUsing("NUMPAD4", KeyBindings.Action.RIGHT)
+            // 冲突检测：NUMPAD9 已被 LEFT 占用
+            check("应能检出 NUMPAD9 被 LEFT 占用",
+                    s2.actionUsing("NUMPAD9", KeyBindings.Action.RIGHT)
                             == KeyBindings.Action.LEFT);
             check("排除自身后不应报冲突",
-                    s2.actionUsing("NUMPAD4", KeyBindings.Action.LEFT) == null);
+                    s2.actionUsing("NUMPAD9", KeyBindings.Action.LEFT) == null);
+
+            // 模式键现在也是可重绑动作（默认 1/2/3/4 + 小键盘）
+            check("模式·残局出厂应含 4", s2.keys(KeyBindings.Action.MODE_ENDGAME).contains("4"));
+            s2.setPrimaryKey(KeyBindings.Action.MODE_ENDGAME, "F3");
+            check("模式键应可重绑",
+                    s2.keys(KeyBindings.Action.MODE_ENDGAME).equals(java.util.List.of("F3")));
 
             // 恢复默认
             s2.resetKeys();
             check("resetKeys 后左移应重新含 A",
                     s2.keys(KeyBindings.Action.LEFT).contains("A"));
+            check("resetKeys 后模式键应恢复 4",
+                    s2.keys(KeyBindings.Action.MODE_ENDGAME).contains("4"));
         } finally {
             restoreHome(oldHome);
             deleteDir(tmp);
@@ -242,7 +252,27 @@ public final class UiSelfTest {
             check("更高分应更新", s.saveHighScoreIfBetter(150));
             check("最高分应为 150", s.loadHighScore() == 150);
 
-            // 损坏文件回退 0
+            // 模式隔离：各模式的最高分互不覆盖
+            check("冲刺初始最高分应为 0", s.loadHighScore(GameMode.SPRINT) == 0);
+            check("冲刺保存 800 应返回新纪录",
+                    s.saveHighScoreIfBetter(GameMode.SPRINT, 800));
+            check("冲刺应读回 800", s.loadHighScore(GameMode.SPRINT) == 800);
+            check("冲刺成绩不应影响马拉松",
+                    s.loadHighScore(GameMode.MARATHON) == 150);
+
+            // 损坏的 .highscores 文件：单行坏值被跳过，读不到就回退 0
+            Files.writeString(tmp.resolve(".highscores"),
+                    "MARATHON=not-a-number\n乱码\n", StandardCharsets.UTF_8);
+            check("损坏的模式最高分应回退 0",
+                    s.loadHighScore(GameMode.MARATHON) == 0);
+
+            // 旧版本 .highscore 兼容：只作为马拉松的回退来源
+            Files.delete(tmp.resolve(".highscores"));
+            Files.writeString(tmp.resolve(".highscore"), "999\n", StandardCharsets.UTF_8);
+            check("老 .highscore 应作为马拉松回退（999）",
+                    s.loadHighScore(GameMode.MARATHON) == 999);
+            check("老 .highscore 不应影响其它模式",
+                    s.loadHighScore(GameMode.SPRINT) == 0);
             Files.writeString(tmp.resolve(".highscore"), "not-a-number", StandardCharsets.UTF_8);
             check("损坏的最高分应回退 0", s.loadHighScore() == 0);
         } finally {
