@@ -503,18 +503,14 @@ public final class GamePanel extends JPanel {
     /**
      * 选模式。
      *
-     * <p>READY / OVER 下只切选择、不自动开局（玩家还要看清目标再按 Enter）；
-     * 对局中（RUNNING / PAUSED）按模式键是明确意图，直接按新模式重开——
-     * 早前这里静默 return，玩家点过棋盘（一按即开局）后再按 1/2/3/4
-     * 毫无反应，看起来就是"数字键选不了模式"。
+     * <p>只在未开局（READY / OVER）时生效：只切选择、不自动开局，玩家看清目标后再按 Enter。
+     * 对局中（RUNNING / PAUSED）按 1/2/3/4 一律无效——避免玩到一半条件突变、误触重开。
      */
     private void selectMode(GameMode m) {
+        if (game.phase() == GameState.Phase.RUNNING
+                || game.phase() == GameState.Phase.PAUSED) return;
         setMode(m);
         if (listener != null) listener.onModeChanged(m);
-        if (game.phase() == GameState.Phase.RUNNING
-                || game.phase() == GameState.Phase.PAUSED) {
-            startGame();
-        }
         repaint();
     }
 

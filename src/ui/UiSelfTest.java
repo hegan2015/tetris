@@ -534,9 +534,8 @@ public final class UiSelfTest {
     /**
      * 数字键切换模式。
      *
-     * <p>实机故障：玩家点一下棋盘就已开局（{@code installMouse} 在 READY 上点击即
-     * {@code startGame()}），此后按 1/2/3/4 被静默忽略，表现为"数字键选不了模式"。
-     * READY 下只切选择不自动开局；对局中按数字键要按新模式重开。
+     * <p>只在未开局（READY / OVER）时生效：READY 下切选择、不自动开局。
+     * 对局中（RUNNING / PAUSED）按 1/2/3/4 一律无效——避免玩到一半条件突变或误触重开。
      */
     private static void testModeKeys() {
         GamePanel panel = new GamePanel(new Settings(), new SoundPlayer());
@@ -552,26 +551,27 @@ public final class UiSelfTest {
         check("READY 下按 4 应切到残局", panel.mode() == GameMode.ENDGAME);
         check("READY 下按 4 仍不应自动开局", g.phase() == GameState.Phase.READY);
 
-        // 开局（残局）后按 3：应切到限时并重开
+        // 开局（残局）后按 3：应无效，模式和阶段都不变
         panel.startGame();
         check("开局后应进入残局", g.mode() == GameMode.ENDGAME
                 && g.phase() == GameState.Phase.RUNNING);
         press(panel, "pressed 3");
-        check("对局中按 3 应切到限时并重开",
-                panel.mode() == GameMode.ULTRA && g.mode() == GameMode.ULTRA
+        check("对局中按 3 应无效",
+                panel.mode() == GameMode.ENDGAME && g.mode() == GameMode.ENDGAME
                         && g.phase() == GameState.Phase.RUNNING);
 
-        // 暂停中按 1：同样应切到马拉松并开始新局
+        // 暂停中按 1：同样应无效，保持暂停
         panel.togglePause();
         check("暂停后应处于 PAUSED", g.phase() == GameState.Phase.PAUSED);
         press(panel, "pressed 1");
-        check("暂停中按 1 应切到马拉松并开始新局",
-                panel.mode() == GameMode.MARATHON && g.mode() == GameMode.MARATHON
-                        && g.phase() == GameState.Phase.RUNNING);
+        check("暂停中按 1 应无效",
+                panel.mode() == GameMode.ENDGAME && g.mode() == GameMode.ENDGAME
+                        && g.phase() == GameState.Phase.PAUSED);
 
-        // 小键盘数字与主键盘等价
+        // 小键盘数字与主键盘等价：对局中同样无效
+        panel.togglePause();
         press(panel, "pressed NUMPAD4");
-        check("小键盘 4 应切到残局并重开",
+        check("对局中小键盘 4 应无效",
                 panel.mode() == GameMode.ENDGAME && g.mode() == GameMode.ENDGAME
                         && g.phase() == GameState.Phase.RUNNING);
     }
